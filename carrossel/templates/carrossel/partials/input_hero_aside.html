@@ -1,0 +1,20 @@
+<div class="fd-hero-card">
+  {% if wp_post %}
+    Artigo de origem
+    <strong>{{ wp_post.title|default:"(sem titulo)" }}</strong>
+    <span>ID {{ wp_post.id }}</span>
+  {% else %}
+    Selecione cliente, modelo e texto base para iniciar a geracao.
+  {% endif %}
+</div>
+
+<div class="fd-hero-actions">
+  {% if wp_post %}
+    <a class="fd-hero-btn fd-hero-btn--ghost" href="{% url 'wordpress:post_edit' wp_post.id %}">
+      Voltar ao artigo
+    </a>
+  {% endif %}
+  <a class="fd-hero-btn fd-hero-btn--ghost" href="{% url 'carrossel:lista' %}">
+    Ver posts
+  </a>
+</div>

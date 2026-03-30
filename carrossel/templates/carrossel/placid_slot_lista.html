@@ -1,0 +1,101 @@
+{% extends "layout/base.html" %}
+{% load static %}
+{% block title %}Slots (Placid){% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 m3-wrap ui-scope">
+
+  {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+    <div>
+      <h1 class="h4 mb-1">Slots (Placid)</h1>
+      <div class="text-muted small">Catálogo de layers/slots usados nos templates do Placid.</div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'carrossel:placid_slot_criar' %}" class="btn btn-primary">Novo slot</a>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+      <div class="text-muted small">Filtrar por status</div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-outline-secondary {% if not selected_status %}active{% endif %}"
+           href="{% url 'carrossel:placid_slot_lista' %}">Todos</a>
+        <a class="btn btn-sm btn-outline-secondary {% if selected_status == 'ativos' %}active{% endif %}"
+           href="{% url 'carrossel:placid_slot_lista' %}?status=ativos">Ativos</a>
+        <a class="btn btn-sm btn-outline-secondary {% if selected_status == 'inativos' %}active{% endif %}"
+           href="{% url 'carrossel:placid_slot_lista' %}?status=inativos">Inativos</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Label</th>
+            <th>Code</th>
+            <th>Tipo</th>
+            <th>Imagem?</th>
+            <th>Status</th>
+            <th class="text-end">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if slots %}
+            {% for s in slots %}
+            <tr>
+              <td class="text-muted">{{ s.id }}</td>
+              <td class="fw-semibold">{{ s.label }}</td>
+              <td><code>{{ s.code }}</code></td>
+              <td class="text-muted">{{ s.template_tipo|default:"—" }}</td>
+              <td>{{ s.is_image|yesno:"Sim,Não" }}</td>
+              <td>
+                {% if s.ativo %}
+                  <span class="badge text-bg-success">Ativo</span>
+                {% else %}
+                  <span class="badge text-bg-secondary">Inativo</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-secondary"
+                   href="{% url 'carrossel:placid_slot_editar' s.id %}">Editar</a>
+
+                <form method="post" action="{% url 'carrossel:placid_slot_toggle_ativo' s.id %}"
+                      class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    {% if s.ativo %}Desativar{% else %}Ativar{% endif %}
+                  </button>
+                </form>
+
+                <a class="btn btn-sm btn-outline-danger"
+                   href="{% url 'carrossel:placid_slot_confirm_delete' s.id %}">Excluir</a>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="text-muted">Nenhum slot cadastrado ainda.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

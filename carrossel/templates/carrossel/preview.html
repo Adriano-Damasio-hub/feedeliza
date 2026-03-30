@@ -1,0 +1,765 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}
+  {% if capa and capa.titulo %}Preview de {{ capa.titulo }}{% else %}Preview do Post{% endif %}
+{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+  <link rel="stylesheet" href="{% static 'carrossel/preview.css' %}">
+{% endblock %}
+
+{% block header_title %}
+  <span class="pill">preview</span>
+  <strong>
+    {% if capa and capa.titulo %}{{ capa.titulo }}{% else %}Post{% endif %}
+  </strong>
+{% endblock %}
+
+{% block page_hero %}
+  {% if capa and capa.titulo %}
+    {% include "layout/partials/page_hero.html" with hero_eyebrow="Carrossel" hero_title=capa.titulo hero_description="Edite as paginas, gere as imagens e publique no Publer sem sair do preview." hero_aside_template="carrossel/partials/preview_hero_aside.html" %}
+  {% else %}
+    {% include "layout/partials/page_hero.html" with hero_eyebrow="Carrossel" hero_title="Preview do post" hero_description="Edite as paginas, gere as imagens e publique no Publer sem sair do preview." hero_aside_template="carrossel/partials/preview_hero_aside.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div
+  class="container pb-4 pb-lg-5 m3-wrap ui-scope"
+  id="previewRoot"
+  data-carousel-id="{{ carousel_obj.id }}"
+  data-add-page-url="{% url 'carrossel:add_page' 0 %}"
+  data-delete-page-url="{% url 'carrossel:delete_page' 0 0 %}"
+  data-reorder-pages-url="{% url 'carrossel:reorder_pages' 0 %}"
+>
+
+    <div class="d-flex flex-column gap-3 mb-3">
+        <div>
+            <form
+              method="post"
+              action="{% url 'carrossel:save_page' 0 %}"
+              class="js-save-form"
+              data-kind="capa-title"
+              data-page-index="0"
+              data-save-url="{% url 'carrossel:save_page' 0 %}">
+              {% csrf_token %}
+              <input type="hidden" name="page_id" value="{{ capa.page_id }}">
+
+              <div class="d-flex align-items-center gap-2">
+                <input
+                  type="text"
+                  id="capaTitleInput"
+                  name="titulo"
+                  class="form-control form-control-lg m3-headline m3-title-input"
+                  value="{% if capa and capa.titulo %}{{ capa.titulo }}{% else %}Post sem título{% endif %}"
+                  readonly
+                >
+              </div>
+            </form>
+        </div>
+    </div>
+
+    <div
+      id="saveAllStatus"
+      class="mb-3{% if messages %}{% for message in messages %}{% if 'error' in message.tags or 'danger' in message.tags %} err{% elif 'success' in message.tags %} ok{% endif %}{% endfor %}{% endif %}"
+      role="status"
+      aria-live="polite"
+      {% if messages %}style="display:block;"{% else %}style="display:none;"{% endif %}
+    >
+      <span class="dot"></span>
+      <span class="fw-semibold">Status:</span>
+      <span id="saveAllStatusText" class="small m3-sub">
+        {% if messages %}
+          {% for message in messages %}{% if not forloop.first %} • {% endif %}{{ message }}{% endfor %}
+        {% endif %}
+      </span>
+    </div>
+
+    <!-- MINIATURAS EM FAIXA HORIZONTAL -->
+    <div class="mb-4" id="col-imagens">
+        <div class="card m3-card">
+            <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                <span>Imagens geradas</span>
+                <span class="small m3-sub">Arraste para o lado ou use o scroll</span>
+            </div>
+
+            <div class="card-body">
+                {% if placid_images %}
+                    <div
+                        class="thumb-strip d-flex flex-row flex-nowrap gap-3"
+                        style="
+                            display:flex !important;
+                            flex-direction:row !important;
+                            flex-wrap:nowrap !important;
+                            overflow-x:auto !important;
+                            overflow-y:hidden !important;
+                            -webkit-overflow-scrolling:touch;
+                            padding: 8px 2px 12px 2px;
+                            scroll-snap-type:x mandatory;
+                        "
+                    >
+                        {% for img in placid_images %}
+                            <div
+                              class="thumb-item"
+                              data-page-number="{{ img.pagina }}"
+                              role="button"
+                              tabindex="0"
+                              aria-label="Ir para a página {{ img.pagina }}"
+                              style="flex:0 0 auto !important; width:220px; min-width:220px; scroll-snap-align:start;"
+                            >
+                                <div class="card border h-100">
+                                    <div class="card-body p-2">
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                            <span class="badge text-bg-light border">Página {{ img.pagina }}</span>
+                                            <span class="small m3-sub">{{ img.status }}</span>
+                                        </div>
+
+                                        {% if img.image_url %}
+                                            <div class="thumb-image">
+                                                <img
+                                                    src="{{ img.image_url }}"
+                                                    alt="Imagem {{ img.pagina }}"
+                                                >
+                                            </div>
+                                            <div class="mt-2 d-flex justify-content-end">
+                                              <a
+                                                href="{{ img.image_url }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="small text-decoration-none thumb-open-link"
+                                              >
+                                                Abrir imagem
+                                              </a>
+                                            </div>
+                                        {% else %}
+                                            <div class="thumb-image bg-light">
+                                                <span class="small m3-sub">Sem URL</span>
+                                            </div>
+                                        {% endif %}
+
+                                        {% if img.erro %}
+                                            <div class="text-danger small mt-2">
+                                                Erro: {{ img.erro }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                {% else %}
+                    <p class="m3-sub mb-0">Nenhuma imagem gerada ainda.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- COLUNA PRINCIPAL -->
+        <div class="col-lg-8">
+
+            {% if capa %}
+            <!-- CAPA -->
+            <div class="mb-4 js-page-card" id="page-card-1" data-page-number="1">
+                <div class="card m3-card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div class="fw-semibold">Capa do post</div>
+                        <span class="badge text-bg-light border">Página 1</span>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <form method="post"
+                              action="{% url 'carrossel:save_page' 0 %}"
+                              enctype="multipart/form-data"
+                              class="js-save-form js-page-form"
+                              data-kind="capa"
+                              data-page-index="0"
+                              data-page-number="1"
+                              data-save-url="{% url 'carrossel:save_page' 0 %}"
+                              {% if request.user.is_staff %}
+                              data-gen-url="{% url 'carrossel:gerar_imagem' 0 %}"
+                              {% endif %}
+                        >
+                            {% csrf_token %}
+                            <input type="hidden" name="indice" value="0">
+                            <input type="hidden" name="page_id" value="{{ capa.page_id }}">
+
+                            {# Mantém os campos legados quando existirem; o "Salvar tudo" salva também estes. #}
+                            {% if capa.show_legacy_fields|default:False %}
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label class="form-label small m3-sub mb-1">Subtítulo (até 78 caracteres)</label>
+                                        <textarea name="subtitulo" class="form-control" rows="2">{{ capa.subtitulo }}</textarea>
+                                    </div>
+                                </div>
+                            {% endif %}
+
+                            {% if capa.foto %}
+                                <div class="mt-3 mb-3">
+                                    <label class="form-label small m3-sub mb-1">Mini-preview da imagem de capa</label>
+                                    <div class="border rounded p-2 bg-light">
+                                        <img
+                                            src="{{ capa.foto.url }}"
+                                            alt="Imagem atual da capa"
+                                            class="img-fluid rounded"
+                                            style="max-height: 220px; object-fit: cover;"
+                                            loading="lazy"
+                                        >
+                                    </div>
+                                    <div class="form-text">Imagem atual aplicada na capa do post.</div>
+                                </div>
+                            {% endif %}
+
+                            {% with page=capa %}
+<div class="mb-3">
+  <label class="form-label fw-semibold">Template desta página</label>
+
+  {% with selected_uuid=capa.page_template_uuid|default:capa.resolved_template_uuid %}
+
+    <select name="template_uuid" class="form-select js-template-select" data-selected="{{ selected_uuid }}">
+      <option value="">(Usar default do tipo / fallback)</option>
+      {% for tpl in available_templates %}
+        <option value="{{ tpl.uuid }}" {% if tpl.uuid == selected_uuid %}selected{% endif %}>
+          {{ tpl.nome }} — {{ tpl.uuid }}
+        </option>
+      {% endfor %}
+    </select>
+  {% endwith %}
+
+  <div class="form-text">
+    Se vazio, usa o default do tipo (single/início/meio/fim) e, se não houver, cai no legado (capa/interno).
+  </div>
+</div>
+                            {% endwith %}
+
+
+                            {% if capa.slots %}
+                                <hr class="my-4">
+
+                                <div class="mb-3">
+                                    <div class="m3-section-title mb-2">
+                                      <div class="title">Slots da capa</div>
+                                      <div class="small m3-sub">Edite campos e seleções abaixo</div>
+                                    </div>
+
+                                    {% for s in capa.slots %}
+                                        {% if s.slot.is_image %}
+                                            {% if s.slot.is_custom_image|default:False or s.slot.kind|default:'' == 'image_custom' %}
+                                                <div class="mb-3">
+                                                    <label class="form-label small m3-sub mb-1">
+                                                        {{ s.slot.label }} <span class="m3-sub">({{ s.slot.code }})</span>
+                                                    </label>
+
+                                                    {% if s.uploaded and s.uploaded.image %}
+                                                        <div class="mb-2">
+                                                            <img src="{{ s.uploaded.image.url }}" class="img-fluid border" alt="Upload {{ s.slot.code }}">
+                                                        </div>
+                                                    {% endif %}
+
+                                                    <input type="file"
+                                                           name="slot_upload_{{ s.slot.id }}"
+                                                           accept="image/*"
+                                                           class="form-control">
+                                                    <div class="form-text">
+                                                        Upload enviado para a layer <code>{{ s.slot.code }}</code>.
+                                                    </div>
+                                                </div>
+                                            {% else %}
+                                                {% if s.assets %}
+                                                    <div class="mb-3">
+                                                        <label class="form-label small m3-sub mb-1">
+                                                            {{ s.slot.label }}
+                                                            <span class="m3-sub">({{ s.slot.code }})</span>
+                                                        </label>
+
+                                                        <select name="slot_{{ s.slot.id }}" class="form-select">
+                                                            <option value="">Selecionar</option>
+                                                            {% for asset in s.assets %}
+                                                                <option value="{{ asset.id }}"
+                                                                    {% if s.selected_asset_id == asset.id %}selected{% endif %}>
+                                                                    {{ asset.name }}
+                                                                </option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                {% endif %}
+                                            {% endif %}
+                                        {% else %}
+                                            <div class="mb-3">
+                                                <label class="form-label small m3-sub mb-1">
+                                                    {{ s.slot.label }}
+                                                    <span class="m3-sub">({{ s.slot.code }})</span>
+                                                </label>
+
+                                                {% if s.slot.text_kind == "paragraph" %}
+                                                    <textarea
+                                                        name="slot_text_{{ s.slot.id }}"
+                                                        class="form-control"
+                                                        rows="4"
+                                                        {% if s.slot.text_max_length %}maxlength="{{ s.slot.text_max_length }}"{% endif %}
+                                                    >{{ s.selected_text }}</textarea>
+                                                {% else %}
+                                                    <input
+                                                        type="text"
+                                                        name="slot_text_{{ s.slot.id }}"
+                                                        class="form-control"
+                                                        value="{{ s.selected_text }}"
+                                                        {% if s.slot.text_max_length %}maxlength="{{ s.slot.text_max_length }}"{% endif %}
+                                                    >
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            {% if request.user.is_staff %}
+                              <div class="d-flex justify-content-end mt-4 gap-2">
+                                <button type="button"
+                                        class="btn btn-success"
+                                        onclick="return gerarImagemFromForm(this);"
+                                        data-action="gen">
+                                  Gerar imagem da capa
+                                </button>
+                              </div>
+                            {% endif %}
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- PÁGINAS INTERNAS -->
+            {% if paginas %}
+                <div id="sortable-pages">
+                    {% for pagina in paginas %}
+                        <div class="mb-4 js-sortable-page js-page-card" id="page-card-{{ pagina.pagina }}" data-page-id="{{ pagina.page_id }}" data-page-number="{{ pagina.pagina }}">
+                            <div class="card m3-card h-100">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <div class="fw-semibold d-flex align-items-center gap-2">
+                                        <span class="drag-handle m3-sub" title="Arrastar para reordenar" style="cursor:grab; user-select:none;">
+                                            <i class="bi bi-grip-vertical"></i>
+                                        </span>
+                                        <span>Página {{ pagina.pagina }}</span>
+                                    </div>
+
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge text-bg-light border">Página {{ pagina.pagina }}</span>
+
+                                        {% if pagina.page_id %}
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    onclick="deletePage('{{ pagina.page_id }}')">
+                                                <i class="bi bi-dash-lg me-1"></i>
+                                                Remover
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="card-body p-4">
+                                    <form method="post"
+                                          action="{% url 'carrossel:save_page' pagina.pagina|add:'-1' %}"
+                                          class="js-save-form js-page-form"
+                                          enctype="multipart/form-data"
+                                          data-kind="page"
+                                          data-page-index="{{ pagina.pagina|add:'-1' }}"
+                                          data-page-number="{{ pagina.pagina }}"
+                                          data-save-url="{% url 'carrossel:save_page' pagina.pagina|add:'-1' %}"
+                                          {% if request.user.is_staff %}
+                                          data-gen-url="{% url 'carrossel:gerar_imagem' pagina.pagina|add:'-1' %}"
+                                          {% endif %}
+                                    >
+                                        {% csrf_token %}
+                                        <input type="hidden" name="indice" value="{{ pagina.pagina|add:'-1' }}">
+                                        <input type="hidden" name="page_id" value="{{ pagina.page_id }}">
+                                        
+                                        {% with page=pagina %}
+<div class="mb-3">
+  <label class="form-label fw-semibold">Template desta página</label>
+
+  {% with selected_uuid=page.page_template_uuid|default:page.resolved_template_uuid %}
+
+    <select name="template_uuid" class="form-select js-template-select" data-selected="{{ selected_uuid }}">
+      <option value="">(Usar default do tipo / fallback)</option>
+      {% for tpl in available_templates %}
+        <option value="{{ tpl.uuid }}" {% if tpl.uuid == selected_uuid %}selected{% endif %}>
+          {{ tpl.nome }} — {{ tpl.uuid }}
+        </option>
+      {% endfor %}
+    </select>
+  {% endwith %}
+
+  <div class="form-text">
+    Se vazio, usa o default do tipo (single/início/meio/fim) e, se não houver, cai no legado (capa/interno).
+  </div>
+</div>
+                                        {% endwith %}
+
+
+                                        {% if pagina.slots %}
+                                            <div class="mb-3">
+                                                <div class="m3-section-title mb-2">
+                                                  <div class="title">Slots da página</div>
+                                                  <div class="small m3-sub">Edite e salve antes de gerar</div>
+                                                </div>
+
+                                                {% for s in pagina.slots %}
+                                                    {% if s.slot.is_image %}
+                                                        {% if s.slot.is_custom_image|default:False or s.slot.kind|default:'' == 'image_custom' %}
+                                                            <div class="mb-3">
+                                                                <label class="form-label small m3-sub mb-1">
+                                                                    {{ s.slot.label }} <span class="m3-sub">({{ s.slot.code }})</span>
+                                                                </label>
+
+                                                                {% if s.uploaded and s.uploaded.image %}
+                                                                    <div class="mb-2">
+                                                                        <img src="{{ s.uploaded.image.url }}" class="img-fluid border" alt="Upload {{ s.slot.code }}">
+                                                                    </div>
+                                                                {% endif %}
+
+                                                                <input type="file"
+                                                                       name="slot_upload_{{ s.slot.id }}"
+                                                                       accept="image/*"
+                                                                       class="form-control">
+                                                                <div class="form-text">
+                                                                    Upload enviado para a layer <code>{{ s.slot.code }}</code>.
+                                                                </div>
+                                                            </div>
+                                                        {% else %}
+                                                            {% if s.assets %}
+                                                                <div class="mb-3">
+                                                                    <label class="form-label small m3-sub mb-1">
+                                                                        {{ s.slot.label }}
+                                                                        <span class="m3-sub">({{ s.slot.code }})</span>
+                                                                    </label>
+
+                                                                    <select name="slot_{{ s.slot.id }}" class="form-select">
+                                                                        <option value="">Selecionar</option>
+                                                                        {% for asset in s.assets %}
+                                                                            <option value="{{ asset.id }}"
+                                                                                {% if s.selected_asset_id == asset.id %}selected{% endif %}>
+                                                                                {{ asset.name }}
+                                                                            </option>
+                                                                        {% endfor %}
+                                                                    </select>
+                                                                </div>
+                                                            {% endif %}
+                                                        {% endif %}
+                                                    {% else %}
+                                                        <div class="mb-3">
+                                                            <label class="form-label small m3-sub mb-1">
+                                                                {{ s.slot.label }}
+                                                                <span class="m3-sub">({{ s.slot.code }})</span>
+                                                            </label>
+
+                                                            {% if s.slot.text_kind == "paragraph" %}
+                                                                <textarea
+                                                                    name="slot_text_{{ s.slot.id }}"
+                                                                    class="form-control"
+                                                                    rows="4"
+                                                                    {% if s.slot.text_max_length %}maxlength="{{ s.slot.text_max_length }}"{% endif %}
+                                                                >{{ s.selected_text }}</textarea>
+                                                            {% else %}
+                                                                <input
+                                                                    type="text"
+                                                                    name="slot_text_{{ s.slot.id }}"
+                                                                    class="form-control"
+                                                                    value="{{ s.selected_text }}"
+                                                                    {% if s.slot.text_max_length %}maxlength="{{ s.slot.text_max_length }}"{% endif %}
+                                                                >
+                                                            {% endif %}
+                                                        </div>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+
+                                        {% if pagina.show_legacy_fields|default:False %}
+                                            <div class="mb-3">
+                                                <label class="form-label small m3-sub mb-1">Subtítulo (até 95 caracteres)</label>
+                                                <input type="text" name="subtitulo" class="form-control" value="{{ pagina.subtitulo }}">
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label small m3-sub mb-1">Texto da página</label>
+                                                <textarea name="texto" class="form-control" rows="6">{{ pagina.texto }}</textarea>
+                                            </div>
+                                        {% endif %}
+
+                                        {% if request.user.is_staff %}
+                                          <div class="d-flex justify-content-end gap-2">
+                                            <button type="button"
+                                                    class="btn btn-success"
+                                                    onclick="return gerarImagemFromForm(this);"
+                                                    data-action="gen">
+                                              Gerar imagem da página {{ pagina.pagina }}
+                                            </button>
+                                          </div>
+                                        {% endif %}
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="mt-3 d-grid gap-2">
+                    <button type="button"
+                            id="btn-add-page"
+                            class="btn btn-outline-secondary w-100"
+                            onclick="addPage()">
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Nova página
+                    </button>
+
+                </div>
+
+            {% else %}
+                <div class="mb-3 d-grid gap-2">
+                    <button type="button"
+                            id="btn-add-page"
+                            class="btn btn-outline-secondary w-100"
+                            onclick="addPage()">
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Nova página
+                    </button>
+
+                </div>
+
+                <div class="card m3-card">
+                    <div class="card-body">
+                        <p class="m3-sub mb-0">Nenhuma página interna encontrada.</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- COLUNA LATERAL: LEGENDA -->
+        <div class="col-lg-4">
+            <!-- AÇÕES -->
+            <div class="card m3-card mb-3">
+              <div class="card-body d-grid gap-2">
+                <button type="button" id="btn-save-all" class="btn btn-primary" onclick="saveAll()">
+                  Salvar tudo
+                </button>
+                {% if request.user.is_staff %}
+                  <button type="button" id="btn-gerar-todas" class="btn btn-success" onclick="gerarTodasImagens()">
+                    Gerar todas as imagens
+                  </button>
+                {% endif %}
+                <button
+                  type="button"
+                  id="btn-send-publer"
+                  class="btn btn-outline-primary"
+                  data-send-url="{% url 'publer:send_carousel' carousel_obj.id %}"
+                  data-job-url="{% url 'publer:carousel_job_status' carousel_obj.id %}">
+                  {% if publer_last_publish %}Publicar novamente{% else %}Publicar{% endif %}
+                </button>
+                {% if publer_last_publish %}
+                  <div id="publer-last-publish" class="small m3-sub">
+                    Publicado em {{ publer_last_publish.created_at|date:"d/m/Y H:i" }}
+                  </div>
+                {% else %}
+                  <div id="publer-last-publish" class="small m3-sub text-muted">
+                    Ainda não publicado.
+                  </div>
+                {% endif %}
+                <a href="{% url 'carrossel:input' %}" class="btn btn-outline-secondary">
+                  Gerar outro
+                </a>
+                <a href="{% url 'carrossel:logs' carousel_obj.id %}" class="btn btn-outline-secondary">
+                  Ver logs de alterações
+                </a>
+              </div>
+            </div>
+
+            <!-- LEGENDA (sem hashtags) -->
+<div class="card m3-card mb-4">
+  <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+    <span>Legenda</span>
+    <span class="small m3-sub">Salva no post</span>
+              </div>
+
+              <div class="card-body p-4">
+                <form method="post"
+                      action="{% url 'carrossel:save_page' 0 %}"
+                      class="js-save-form js-legend-form"
+                      data-kind="legend"
+                      data-page-index="0"
+                      data-save-url="{% url 'carrossel:save_page' 0 %}">
+                  {% csrf_token %}
+
+      <label class="form-label small m3-sub mb-1">Legenda (Instagram)</label>
+      <textarea
+        id="legendaGlobal"
+        name="legenda"
+        class="form-control"
+        rows="8"
+        placeholder="Escreva a legenda aqui...">{{ legenda }}</textarea>
+
+                  <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-outline-primary">
+                      Salvar legenda
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- APROVAÇÃO -->
+            <div class="card m3-card mb-3">
+              <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                <span>Aprovação</span>
+                {% if carousel_obj.approval_status == "approved" %}
+                  <span class="badge text-bg-success">Aprovado</span>
+                {% elif carousel_obj.approval_status == "rejected" %}
+                  <span class="badge text-bg-danger">Rejeitado</span>
+                {% elif carousel_obj.approval_status == "redo" %}
+                  <span class="badge text-bg-warning">Refazer</span>
+                {% else %}
+                  <span class="badge text-bg-secondary">Pendente</span>
+                {% endif %}
+              </div>
+              <div class="card-body">
+                <div class="small text-muted mb-2">
+                  Última atualização:
+                  {{ carousel_obj.approval_updated_at|date:"d/m/Y H:i"|default:"—" }}
+                  {% if carousel_obj.approval_updated_by %}
+                    • {{ carousel_obj.approval_updated_by.get_username }}
+                  {% endif %}
+                </div>
+                {% if carousel_obj.approval_comment %}
+                  <div class="alert alert-light border small">
+                    <strong>Comentário:</strong> {{ carousel_obj.approval_comment }}
+                  </div>
+                {% endif %}
+                {% if can_approve %}
+                  <form method="post" action="{% url 'carrossel:approval' carousel_obj.id %}" id="carousel-approval-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="approval_status" id="carousel-approval-status">
+                    <div class="d-grid gap-2">
+                      <button type="submit" class="btn btn-outline-success btn-sm" data-status="approved">Aprovar</button>
+                      <button type="submit" class="btn btn-outline-danger btn-sm" data-status="rejected">Rejeitar</button>
+                      <button type="submit" class="btn btn-outline-warning btn-sm" data-status="redo">Refazer</button>
+                    </div>
+                    <div class="mt-2" id="carousel-approval-comment-wrap" style="display:none;">
+                      <label class="form-label small text-muted mb-1">Comentário (obrigatório para refazer)</label>
+                      <textarea name="comment" class="form-control" rows="3" placeholder="Descreva o que deve ser ajustado..."></textarea>
+                    </div>
+                  </form>
+                {% else %}
+                  <div class="small text-muted">
+                    Você não possui permissão para aprovar este post.
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="card m3-card mb-3">
+              <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                <span>Planejamento</span>
+              </div>
+              <div class="card-body">
+                {% if planning %}
+                  <div class="small text-muted mb-2">
+                    Planejado: {{ planning.planned_label }}
+                  </div>
+                {% endif %}
+                <form method="post" action="{% url 'planejamento:set' %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="target_type" value="carousel">
+                  <input type="hidden" name="target_id" value="{{ carousel_obj.id }}">
+                  <div class="mb-2">
+                    <label class="form-label small text-muted mb-1">Data</label>
+                    <input type="date" class="form-control" name="planned_date" value="{% if planning and planning.planned_date %}{{ planning.planned_date|date:'Y-m-d' }}{% endif %}">
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label small text-muted mb-1">Hora</label>
+                    <input type="time" class="form-control" name="planned_time" value="{% if planning and planning.planned_time %}{{ planning.planned_time|time:'H:i' }}{% endif %}">
+                  </div>
+                  <div class="form-text mb-2">Dia e hora são opcionais. Preencha um ou ambos.</div>
+                  <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Salvar planejamento</button>
+                    {% if planning %}
+                      {% if planning.planned_date or planning.planned_time %}
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" name="clear" value="1">Remover planejamento</button>
+                      {% endif %}
+                    {% endif %}
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            {% if not request.user.is_staff %}
+                <div class="card m3-card">
+                    <div class="card-body">
+                        <div class="small m3-sub">
+                            Observação: sua conta tem permissão para visualizar e editar. 
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script src="{% static 'carrossel/preview.js' %}"></script>
+<script>
+  // Ao trocar o template, submete o form da página (FormData já inclui template_uuid)
+  document.addEventListener("change", function (ev) {
+    const sel = ev.target.closest(".js-template-select");
+    if (!sel) return;
+
+    const form = sel.closest("form");
+    if (!form) return;
+
+    // Se seu preview.js intercepta submit e faz postForm(url, fd), ótimo: isso dispara o fluxo normal.
+    // Caso ele NÃO intercepte, isso ainda fará um POST normal (o backend suporta).
+    if (typeof form.requestSubmit === "function") {
+      form.requestSubmit();
+    } else {
+      form.submit();
+    }
+  });
+</script>
+
+<script>
+  (function() {
+    const form = document.getElementById("carousel-approval-form");
+    if (!form) return;
+    const statusInput = document.getElementById("carousel-approval-status");
+    const commentWrap = document.getElementById("carousel-approval-comment-wrap");
+    const commentField = form.querySelector("textarea[name='comment']");
+    form.querySelectorAll("button[data-status]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const status = btn.dataset.status;
+        if (statusInput) statusInput.value = status;
+        if (commentWrap) {
+          commentWrap.style.display = (status === "redo" || status === "rejected") ? "block" : "none";
+        }
+      });
+    });
+    form.addEventListener("submit", (event) => {
+      const status = statusInput ? statusInput.value : "";
+      if (!status) {
+        event.preventDefault();
+        alert("Selecione uma ação de aprovação.");
+        return;
+      }
+      if (status === "redo" && commentField && !commentField.value.trim()) {
+        event.preventDefault();
+        alert("Comentário é obrigatório para refazer.");
+      }
+    });
+  })();
+</script>
+
+{% endblock %} 
+  

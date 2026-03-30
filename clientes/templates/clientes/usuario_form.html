@@ -1,0 +1,166 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Novo Usuário{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 m3-wrap ui-scope">
+
+  {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+        <div class="alert m3-alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="m3-title">Criar usuário do site</h1>
+      <div class="m3-sub">
+        {% if cliente %}
+          Este usuário pode ser vinculado agora ao cliente: <span class="fw-semibold">{{ cliente.nome }}</span>.
+        {% else %}
+          Você pode criar um usuário e depois vincular em um cliente.
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      {% if cliente %}
+        <a href="{% url 'clientes:usuarios' cliente.id %}" class="btn btn-outline-secondary btn-m3">Voltar</a>
+      {% else %}
+        <a href="{% url 'clientes:lista' %}" class="btn btn-outline-secondary btn-m3">Voltar</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="m3-card">
+    <div class="m3-card-bd">
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert m3-alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        {% if form.errors %}
+          <div class="alert m3-alert alert-danger">
+            <div class="fw-semibold mb-1">Há erros no formulário.</div>
+            <div class="small text-muted">Veja os campos destacados abaixo.</div>
+          </div>
+        {% endif %}
+
+        <div class="row g-3">
+
+        <div class="col-12 col-lg-6">
+            <label class="form-label small text-muted mb-1">{{ username_label }}</label>
+            {{ username_bf }}
+            {% if username_bf.errors %}
+                <div class="text-danger small mt-1">{{ username_bf.errors }}</div>
+            {% endif %}
+            <div class="form-text">Identificador de login do usuário.</div>
+        </div>
+
+          <div class="col-12 col-lg-6">
+            <label class="form-label small text-muted mb-1">{{ form.email.label }}</label>
+            {{ form.email }}
+            {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <label class="form-label small text-muted mb-1">{{ form.first_name.label }}</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}<div class="text-danger small mt-1">{{ form.first_name.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <label class="form-label small text-muted mb-1">{{ form.last_name.label }}</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}<div class="text-danger small mt-1">{{ form.last_name.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <label class="form-label small text-muted mb-1">{{ form.password1.label }}</label>
+            {{ form.password1 }}
+            {% if form.password1.errors %}<div class="text-danger small mt-1">{{ form.password1.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <label class="form-label small text-muted mb-1">{{ form.password2.label }}</label>
+            {{ form.password2 }}
+            {% if form.password2.errors %}<div class="text-danger small mt-1">{{ form.password2.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <div class="form-check mt-2">
+              {{ form.is_active }}
+              <label class="form-check-label" for="{{ form.is_active.id_for_label }}">{{ form.is_active.label }}</label>
+            </div>
+            {% if form.is_active.errors %}<div class="text-danger small mt-1">{{ form.is_active.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <div class="form-check mt-2">
+              {{ form.is_staff }}
+              <label class="form-check-label" for="{{ form.is_staff.id_for_label }}">{{ form.is_staff.label }}</label>
+            </div>
+            {% if form.is_staff.errors %}<div class="text-danger small mt-1">{{ form.is_staff.errors }}</div>{% endif %}
+            {% if form.is_staff.help_text %}<div class="form-text">{{ form.is_staff.help_text }}</div>{% endif %}
+          </div>
+
+          {% if cliente %}
+            <div class="col-12">
+              <div class="m3-card">
+                <div class="m3-card-bd">
+
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="vincular_agora" id="vincular_agora"
+                           {% if default_vincular %}checked{% endif %}>
+                    <label class="form-check-label" for="vincular_agora">
+                      Vincular este usuário ao cliente agora
+                    </label>
+                  </div>
+
+                  <div class="row g-3 mt-2">
+                    <div class="col-12 col-md-4">
+                      <label class="form-label small text-muted mb-1">Papel no cliente</label>
+                      <select name="role" class="form-select">
+                        {% for value, label in roles %}
+                          <option value="{{ value }}" {% if default_role == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                      </select>
+                      <div class="form-text">
+                        Owner: admin do cliente. Editor: pode editar. Viewer: leitura.
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          {% endif %}
+
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          {% if cliente %}
+            <a href="{% url 'clientes:usuarios' cliente.id %}" class="btn btn-outline-secondary btn-m3">Cancelar</a>
+          {% else %}
+            <a href="{% url 'clientes:lista' %}" class="btn btn-outline-secondary btn-m3">Cancelar</a>
+          {% endif %}
+          <button type="submit" class="btn btn-m3 btn-m3-primary text-white">Criar usuário</button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

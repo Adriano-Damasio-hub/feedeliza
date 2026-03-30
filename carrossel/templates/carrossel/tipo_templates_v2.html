@@ -1,0 +1,184 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Vincular Templates{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 m3-wrap ui-scope">
+
+    {% if messages %}
+        <div class="mb-3">
+            {% for message in messages %}
+                <div class="alert m3-alert alert-{{ message.tags }} mb-2">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="m3-title">Templates do Tipo</h1>
+            <div class="m3-sub">
+                Tipo: <span class="fw-semibold">{{ tipo.nome }}</span>
+                {% if tipo.cliente %}
+                    • Cliente: <span class="fw-semibold">{% if tipo.cliente.nome %}{{ tipo.cliente.nome }}{% else %}{{ tipo.cliente }}{% endif %}</span>
+                {% else %}
+                    • <span class="badge text-bg-light border">Interno</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'carrossel:tipo_editar' tipo.id %}" class="btn btn-outline-secondary btn-m3">
+                Voltar ao tipo
+            </a>
+            <a href="{% url 'carrossel:placid_template_lista' %}" class="btn btn-outline-secondary btn-m3">
+                Templates Placid
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="m3-card">
+                <div class="m3-card-hd">
+                    Vínculos atuais
+                </div>
+
+                <div class="m3-card-bd p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Role</th>
+                                    <th>Ordem</th>
+                                    <th>Template</th>
+                                    <th>Ativo</th>
+                                    <th class="text-end">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if vinculos %}
+                                    {% for v in vinculos %}
+                                        <tr>
+                                            <td class="fw-semibold">{{ v.get_role_display }}</td>
+                                            <td>{{ v.ordem }}</td>
+                                            <td>
+                                                <div class="fw-semibold">{{ v.template.nome }}</div>
+                                                <div class="text-muted small"><code>{{ v.template.uuid }}</code></div>
+                                            </td>
+                                            <td>
+                                                {% if v.ativo %}
+                                                    <span class="badge text-bg-success">Sim</span>
+                                                {% else %}
+                                                    <span class="badge text-bg-secondary">Não</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-end">
+                                                <form method="post" class="d-inline" action="{% url 'carrossel:tipo_templates_v2' tipo.id %}">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="action" value="toggle">
+                                                    <input type="hidden" name="rel_id" value="{{ v.id }}">
+                                                    <button class="btn btn-sm btn-outline-secondary" type="submit">
+                                                        {% if v.ativo %}Desativar{% else %}Ativar{% endif %}
+                                                    </button>
+                                                </form>
+
+                                                <form method="post" class="d-inline ms-2" action="{% url 'carrossel:tipo_templates_v2' tipo.id %}">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="action" value="delete">
+                                                    <input type="hidden" name="rel_id" value="{{ v.id }}">
+                                                    <button class="btn btn-sm btn-outline-danger" type="submit">
+                                                        Remover
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            Nenhum vínculo cadastrado para este tipo.
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="p-3 border-top bg-white">
+                        <div class="text-muted small">
+                            Se não houver vínculo para capa/interno, o runtime continua usando o fallback (campos antigos do Tipo).
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="m3-card">
+                <div class="m3-card-hd">
+                    Adicionar novo vínculo
+                </div>
+                <div class="m3-card-bd">
+
+                    <form method="post" action="{% url 'carrossel:tipo_templates_v2' tipo.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add">
+
+                        <div class="mb-3">
+                            <label class="form-label small text-muted mb-1">Role</label>
+                            <select name="role" class="form-select" required>
+                                <option value="">Selecionar</option>
+                                {% for value, label in roles %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">
+                                Normalmente: capa e interno.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small text-muted mb-1">Template</label>
+                            <select name="template_id" class="form-select" required>
+                                <option value="">Selecionar</option>
+                                {% for t in templates %}
+                                    <option value="{{ t.id }}">{{ t.nome }} ({{ t.uuid }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small text-muted mb-1">Ordem</label>
+                            <input type="number" name="ordem" class="form-control" placeholder="(opcional)" min="1">
+                            <div class="form-text">
+                                Caso tenha mais de um template por role, a ordem define preferência.
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" name="ativo" id="ativo" checked>
+                            <label class="form-check-label" for="ativo">Ativo</label>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="submit" class="btn btn-m3 btn-m3-primary text-white">
+                                Vincular
+                            </button>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

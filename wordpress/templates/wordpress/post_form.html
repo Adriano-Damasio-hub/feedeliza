@@ -1,0 +1,762 @@
+{# wordpress/templates/wordpress/post_form.html #}
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}
+  {% if obj %}Blog • Editar Artigo{% else %}Blog • Novo Artigo{% endif %}
+{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+  <style>
+    .wysiwyg-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .wysiwyg-toolbar .btn {
+      border-radius: 999px;
+    }
+    .wysiwyg-editor {
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 16px;
+      min-height: 220px;
+      line-height: 1.6;
+    }
+    .wysiwyg-editor:focus {
+      outline: 2px solid rgba(64, 153, 178, 0.35);
+      box-shadow: 0 0 0 4px rgba(64, 153, 178, 0.12);
+    }
+    .wysiwyg-editor [data-tag] {
+      position: relative;
+      transition: outline 120ms ease, background-color 120ms ease;
+    }
+    .wysiwyg-editor [data-tag]:hover {
+      outline: 1px dashed rgba(64, 153, 178, 0.55);
+      outline-offset: 2px;
+      background-color: rgba(64, 153, 178, 0.06);
+    }
+    .wysiwyg-editor [data-tag]::before {
+      content: "<" attr(data-tag) ">";
+      position: absolute;
+      top: -0.9rem;
+      left: 0;
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: #4099b2;
+      background: #f1f7f9;
+      border: 1px solid rgba(64, 153, 178, 0.25);
+      border-radius: 999px;
+      padding: 2px 6px;
+      opacity: 0;
+      transform: translateY(-4px);
+      pointer-events: none;
+      transition: opacity 140ms ease, transform 140ms ease;
+      white-space: nowrap;
+    }
+    .wysiwyg-editor [data-tag]:hover::before {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .wysiwyg-editor strong[data-tag],
+    .wysiwyg-editor em[data-tag],
+    .wysiwyg-editor b[data-tag],
+    .wysiwyg-editor i[data-tag],
+    .wysiwyg-editor a[data-tag],
+    .wysiwyg-editor span[data-tag] {
+      display: inline-block;
+    }
+  </style>
+{% endblock %}
+
+{% block header_title %}
+  <span class="pill">blog</span>
+  <strong>{% if obj %}Editar artigo{% else %}Novo artigo{% endif %}</strong>
+{% endblock %}
+
+{% block page_hero %}
+  {% if obj %}
+    {% include "layout/partials/page_hero.html" with hero_eyebrow="WordPress" hero_title="Editar artigo" hero_description="Revise o conteudo, salve o formulario local e publique quando estiver pronto." hero_aside_template="wordpress/partials/post_form_hero_aside.html" %}
+  {% else %}
+    {% include "layout/partials/page_hero.html" with hero_eyebrow="WordPress" hero_title="Novo artigo" hero_description="Preencha os campos editoriais, salve e publique no fluxo certo." hero_aside_template="wordpress/partials/post_form_hero_aside.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container pb-4 pb-lg-5 m3-wrap ui-scope">
+
+  {# ===== Alerts / Messages ===== #}
+  {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+        <div class="alert m3-alert alert-{{ message.tags }} mb-2">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="row g-3 g-lg-4">
+    <div class="col-12 col-lg-8">
+
+      <div class="m3-card">
+        <div class="m3-card-hd">
+          <h2 class="m3-title" style="font-size: 1.05rem;">Conteúdo</h2>
+          <p class="m3-sub">Ao clicar em “Publicar agora”, o artigo é enviado como publicado.</p>
+        </div>
+
+        <div class="m3-card-bd">
+
+
+          <form method="post"
+                id="wpPostFormMain"
+                enctype="multipart/form-data"
+                action="{% if obj %}{% url 'wordpress:post_edit' obj.id %}{% else %}{% url 'wordpress:post_create' %}{% endif %}">
+            {% csrf_token %}
+
+            {# erros não associados a campo #}
+            {% if form.non_field_errors %}
+              <div class="alert m3-alert alert-danger">
+                {{ form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            {# ===== Imagem destacada (topo) ===== #}
+            {% if form.featured_image or form.featured_image_url %}
+              <div class="mb-4">
+                <h3 class="m3-title" style="font-size: 1rem;">Imagem destacada</h3>
+                <p class="m3-sub mb-3">A capa do artigo aparece aqui com miniatura.</p>
+
+                <div class="border rounded-3 bg-light p-2 mb-3">
+                  {% if obj and obj.featured_image %}
+                    <img
+                      src="{{ obj.featured_image.url }}"
+                      alt="Miniatura da imagem destacada"
+                      class="img-fluid rounded"
+                      style="max-height: 220px; width: 100%; object-fit: cover;"
+                      loading="lazy"
+                    >
+                  {% elif obj and obj.featured_image_url %}
+                    <img
+                      src="{{ obj.featured_image_url }}"
+                      alt="Miniatura da imagem destacada"
+                      class="img-fluid rounded"
+                      style="max-height: 220px; width: 100%; object-fit: cover;"
+                      loading="lazy"
+                    >
+                  {% else %}
+                    <div class="small text-muted">Nenhuma imagem destacada definida.</div>
+                  {% endif %}
+                </div>
+
+                {% if form.featured_image %}
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold" for="{{ form.featured_image.id_for_label }}">Upload da imagem</label>
+                    {{ form.featured_image }}
+                    {% if form.featured_image.help_text %}
+                      <div class="helptext">{{ form.featured_image.help_text }}</div>
+                    {% endif %}
+                    {% for e in form.featured_image.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+                  </div>
+                {% endif %}
+
+                {% if form.featured_image_url %}
+                  <div class="mb-0">
+                    <label class="form-label fw-semibold" for="{{ form.featured_image_url.id_for_label }}">Imagem destacada (URL)</label>
+                    {{ form.featured_image_url }}
+                    {% if form.featured_image_url.help_text %}
+                      <div class="helptext">{{ form.featured_image_url.help_text }}</div>
+                    {% else %}
+                      <div class="helptext">Use um URL público válido (https://...).</div>
+                    {% endif %}
+                    {% for e in form.featured_image_url.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+
+            {# ===== Título / Slug ===== #}
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.title.id_for_label }}">Título</label>
+              {% if form.title %}
+                {{ form.title }}
+                {% if form.title.help_text %}<div class="helptext">{{ form.title.help_text }}</div>{% endif %}
+                {% for e in form.title.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+              {% else %}
+                {{ form.as_p }}
+              {% endif %}
+            </div>
+
+            {% if form.slug %}
+              <div class="mb-3">
+                <label class="form-label fw-semibold" for="{{ form.slug.id_for_label }}">Slug</label>
+                {{ form.slug }}
+                {% if form.slug.help_text %}<div class="helptext">{{ form.slug.help_text }}</div>{% endif %}
+                {% for e in form.slug.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+              </div>
+            {% endif %}
+
+            <div class="row g-3">
+              {# ===== Status ===== #}
+              {% if form.status %}
+                <div class="col-12 col-md-6">
+                  <label class="form-label fw-semibold" for="{{ form.status.id_for_label }}">Status</label>
+                  {{ form.status }}
+                  <div class="helptext">
+                    Este campo é útil para salvar internamente; o botão “Publicar agora” sempre envia como publicado.
+                  </div>
+                  {% for e in form.status.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+                </div>
+              {% endif %}
+
+              {# ===== Categoria / Categoria ID / Categoria Name (depende do teu form) ===== #}
+              {% if form.category %}
+                <div class="col-12 col-md-6">
+                  <label class="form-label fw-semibold" for="{{ form.category.id_for_label }}">Categoria</label>
+                  {{ form.category }}
+                  {% if form.category.help_text %}<div class="helptext">{{ form.category.help_text }}</div>{% endif %}
+                  {% for e in form.category.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+                </div>
+              {% elif form.category_name %}
+                <div class="col-12 col-md-6">
+                  <label class="form-label fw-semibold" for="{{ form.category_name.id_for_label }}">Categoria</label>
+                  {{ form.category_name }}
+                  {% if form.category_name.help_text %}<div class="helptext">{{ form.category_name.help_text }}</div>{% endif %}
+                  {% for e in form.category_name.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+                </div>
+              {% elif form.category_id %}
+                <div class="col-12 col-md-6">
+                  <label class="form-label fw-semibold" for="{{ form.category_id.id_for_label }}">Categoria (ID)</label>
+                  {{ form.category_id }}
+                  {% if form.category_id.help_text %}<div class="helptext">{{ form.category_id.help_text }}</div>{% endif %}
+                  {% for e in form.category_id.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+
+            {# ===== Excerpt / Resumo ===== #}
+            {% if form.excerpt %}
+              <div class="mt-3">
+                <label class="form-label fw-semibold" for="{{ form.excerpt.id_for_label }}">Resumo</label>
+                {{ form.excerpt }}
+                {% if form.excerpt.help_text %}<div class="helptext">{{ form.excerpt.help_text }}</div>{% endif %}
+                {% for e in form.excerpt.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+              </div>
+            {% endif %}
+
+            {# ===== Conteúdo (HTML) ===== #}
+            {% if form.content %}
+              <div class="mt-3">
+                <label class="form-label fw-semibold" for="{{ form.content.id_for_label }}">Conteúdo (HTML)</label>
+                <div class="d-none">
+                  {{ form.content }}
+                </div>
+                <div class="card mt-2">
+                  <div class="card-header d-flex flex-column flex-lg-row gap-2 justify-content-between align-items-lg-center">
+                    <span class="fw-semibold">Editor amigável (compatível com WordPress)</span>
+                    <div class="wysiwyg-toolbar">
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="formatBlock" data-value="p">Parágrafo</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="formatBlock" data-value="h2">Título</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="bold">Negrito</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="italic">Itálico</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="insertUnorderedList">Lista</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="insertOrderedList">Lista num.</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="createLink">Link</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="removeFormat">Limpar</button>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div
+                      id="htmlEditor"
+                      class="wysiwyg-editor"
+                      contenteditable="true"
+                      data-linked-field="{{ form.content.id_for_label }}"
+                    ></div>
+                    <div class="small text-muted mt-2">
+                      Passe o mouse para ver as tags. O HTML é sincronizado automaticamente para envio ao WordPress.
+                    </div>
+                  </div>
+                </div>
+                <div class="helptext mt-2">
+                  Use o editor acima; o HTML original é atualizado automaticamente.
+                </div>
+                {% for e in form.content.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+              </div>
+            {% elif form.body %}
+              <div class="mt-3">
+                <label class="form-label fw-semibold" for="{{ form.body.id_for_label }}">Conteúdo</label>
+                <div class="d-none">
+                  {{ form.body }}
+                </div>
+                <div class="card mt-2">
+                  <div class="card-header d-flex flex-column flex-lg-row gap-2 justify-content-between align-items-lg-center">
+                    <span class="fw-semibold">Editor amigável (compatível com WordPress)</span>
+                    <div class="wysiwyg-toolbar">
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="formatBlock" data-value="p">Parágrafo</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="formatBlock" data-value="h2">Título</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="bold">Negrito</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="italic">Itálico</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="insertUnorderedList">Lista</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="insertOrderedList">Lista num.</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="createLink">Link</button>
+                      <button class="btn btn-outline-secondary btn-sm" type="button" data-cmd="removeFormat">Limpar</button>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div
+                      id="htmlEditor"
+                      class="wysiwyg-editor"
+                      contenteditable="true"
+                      data-linked-field="{{ form.body.id_for_label }}"
+                    ></div>
+                    <div class="small text-muted mt-2">
+                      Passe o mouse para ver as tags. O HTML é sincronizado automaticamente para envio ao WordPress.
+                    </div>
+                  </div>
+                </div>
+                {% if form.body.help_text %}<div class="helptext mt-2">{{ form.body.help_text }}</div>{% endif %}
+                {% for e in form.body.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
+              </div>
+            {% endif %}
+
+            {# ===== Campos ocultos que seu form possa ter ===== #}
+            {% for hidden in form.hidden_fields %}
+              {{ hidden }}
+            {% endfor %}
+
+            {% if not obj %}
+              <div class="d-flex flex-column flex-md-row gap-2 justify-content-end mt-4">
+                <button type="submit" class="btn btn-primary">
+                  Salvar
+                </button>
+              </div>
+            {% endif %}
+          </form>
+
+        </div>
+      </div>
+
+    </div>
+
+    {% if obj %}
+      <div class="col-12 col-lg-4">
+        <div class="m3-card mb-3">
+          <div class="m3-card-hd d-flex justify-content-between align-items-center gap-3">
+            <div>
+              <h2 class="m3-title" style="font-size: 1.05rem;">Ações</h2>
+              <p class="m3-sub mb-0">Salvar alterações e publicar no Blog.</p>
+            </div>
+          </div>
+          <div class="m3-card-bd">
+            {% if can_edit|default:True %}
+              <div class="d-grid gap-2">
+                <a class="btn btn-outline-secondary"
+                   href="{% url 'wordpress:post_generate_carousel' obj.id %}">
+                  Gerar post
+                </a>
+                <button type="submit" form="wpPostFormMain" class="btn btn-primary">
+                  Salvar
+                </button>
+                <button type="submit"
+                        form="wpPostFormMain"
+                        class="btn btn-outline-primary"
+                        formaction="{% url 'wordpress:post_publish' obj.id %}">
+                  Publicar agora
+                </button>
+                <a class="btn btn-outline-secondary" href="{% url 'wordpress:post_logs' obj.id %}">
+                  Logs de alterações
+                </a>
+              </div>
+              <div class="helptext mt-2">
+                Publicar agora sempre envia este artigo como publicado no WordPress.
+              </div>
+            {% else %}
+              <div class="small text-muted">Você não possui permissão para editar este artigo.</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="m3-card mb-3">
+          <div class="m3-card-hd d-flex justify-content-between align-items-center gap-3">
+            <div>
+              <h2 class="m3-title" style="font-size: 1.05rem;">Aprovação</h2>
+              <p class="m3-sub mb-0">Cliente pode aprovar, rejeitar ou solicitar refazer.</p>
+            </div>
+          </div>
+          <div class="m3-card-bd">
+            <div class="small text-muted mb-2">
+              Última atualização:
+              {{ obj.approval_updated_at|date:"d/m/Y H:i"|default:"—" }}
+              {% if obj.approval_updated_by %}
+                • {{ obj.approval_updated_by.get_username }}
+              {% endif %}
+            </div>
+            {% if obj.approval_comment %}
+              <div class="alert alert-light border small">
+                <strong>Comentário:</strong> {{ obj.approval_comment }}
+              </div>
+            {% endif %}
+            {% if can_edit|default:True %}
+              <form method="post" action="{% url 'wordpress:post_set_approval' obj.id %}" id="post-approval-form">
+                {% csrf_token %}
+                <input type="hidden" name="approval_status" id="post-approval-status">
+                <div class="d-grid gap-2">
+                  <button type="submit" class="btn btn-outline-success btn-sm" data-status="approved">Aprovar</button>
+                  <button type="submit" class="btn btn-outline-danger btn-sm" data-status="rejected">Rejeitar</button>
+                  <button type="submit" class="btn btn-outline-warning btn-sm" data-status="redo">Refazer</button>
+                </div>
+                <div class="mt-2" id="post-approval-comment-wrap" style="display:none;">
+                  <label class="form-label small text-muted mb-1">Comentário (obrigatório para refazer)</label>
+                  <textarea name="comment" class="form-control" rows="3" placeholder="Descreva o que deve ser ajustado..."></textarea>
+                </div>
+              </form>
+            {% else %}
+              <div class="small text-muted">Você não possui permissão para aprovar este artigo.</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if obj.approval_status == "approved" %}
+          <div class="m3-card mb-3">
+            <div class="m3-card-hd d-flex justify-content-between align-items-center gap-3">
+              <div>
+                <h2 class="m3-title" style="font-size: 1.05rem;">Planejamento</h2>
+                <p class="m3-sub mb-0">Defina a data e/ou horário de publicação.</p>
+              </div>
+            </div>
+            <div class="m3-card-bd">
+              {% if planning %}
+                <div class="small text-muted mb-2">
+                  Planejado: {{ planning.planned_label }}
+                </div>
+              {% endif %}
+              <form method="post" action="{% url 'planejamento:set' %}">
+                {% csrf_token %}
+                <input type="hidden" name="target_type" value="post">
+                <input type="hidden" name="target_id" value="{{ obj.id }}">
+                <div class="mb-2">
+                  <label class="form-label small text-muted mb-1">Data</label>
+                  <input type="date" class="form-control" name="planned_date" value="{% if planning and planning.planned_date %}{{ planning.planned_date|date:'Y-m-d' }}{% endif %}">
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small text-muted mb-1">Hora</label>
+                  <input type="time" class="form-control" name="planned_time" value="{% if planning and planning.planned_time %}{{ planning.planned_time|time:'H:i' }}{% endif %}">
+                </div>
+                <div class="form-text mb-2">Dia e hora são opcionais. Preencha um ou ambos.</div>
+                <div class="d-grid gap-2">
+                  <button type="submit" class="btn btn-outline-primary btn-sm">Salvar planejamento</button>
+                  {% if planning %}
+                    {% if planning.planned_date or planning.planned_time %}
+                      <button type="submit" class="btn btn-outline-secondary btn-sm" name="clear" value="1">Remover planejamento</button>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              </form>
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="m3-card">
+          <div class="m3-card-hd d-flex justify-content-between align-items-center gap-3">
+            <div>
+              <h2 class="m3-title" style="font-size: 1.05rem;">Posts do artigo</h2>
+              <p class="m3-sub mb-0">Gerados a partir deste artigo.</p>
+            </div>
+            {% if can_edit|default:True %}
+              <a class="btn btn-outline-secondary"
+                 href="{% url 'wordpress:post_generate_carousel' obj.id %}">
+                Gerar post
+              </a>
+            {% endif %}
+          </div>
+          <div class="m3-card-bd">
+            {% if carousel_links %}
+              <div class="list-group list-group-flush">
+                {% for link in carousel_links %}
+                  <div class="list-group-item d-flex justify-content-between align-items-center gap-3">
+                    <div>
+                      <div class="fw-semibold">
+                        Post #{{ link.carousel_id }}
+                        {% if link.carousel and link.carousel.tipo %}
+                          • {{ link.carousel.tipo.nome }}
+                        {% endif %}
+                      </div>
+                      <div class="small m3-sub">
+                        {{ link.created_at|date:"d/m/Y H:i" }}
+                        • {{ link.carousel.total_paginas|default:"-" }} páginas
+                        {% if link.is_primary %}• Principal{% endif %}
+                      </div>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                      <a class="btn btn-outline-secondary btn-sm"
+                         href="{% url 'carrossel:preview_id' link.carousel_id %}">
+                        Abrir preview
+                      </a>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="text-muted">Nenhum post gerado ainda.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    const form = document.getElementById("post-approval-form");
+    if (!form) return;
+    const statusInput = document.getElementById("post-approval-status");
+    const commentWrap = document.getElementById("post-approval-comment-wrap");
+    const commentField = form.querySelector("textarea[name='comment']");
+    form.querySelectorAll("button[data-status]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const status = btn.dataset.status;
+        if (statusInput) statusInput.value = status;
+        if (commentWrap) {
+          commentWrap.style.display = (status === "redo" || status === "rejected") ? "block" : "none";
+        }
+      });
+    });
+
+    form.addEventListener("submit", (event) => {
+      const status = statusInput ? statusInput.value : "";
+      if (!status) {
+        event.preventDefault();
+        alert("Selecione uma ação de aprovação.");
+        return;
+      }
+      if (status === "redo" && commentField && !commentField.value.trim()) {
+        event.preventDefault();
+        alert("Comentário é obrigatório para refazer.");
+      }
+    });
+  })();
+</script>
+
+<script>
+  (function() {
+    const editor = document.getElementById("htmlEditor");
+    if (!editor) return;
+    const linkedFieldId = editor.getAttribute("data-linked-field");
+    const field = linkedFieldId ? document.getElementById(linkedFieldId) : null;
+    if (!field) return;
+
+    const allowedTags = new Set([
+      "P", "H1", "H2", "H3", "H4", "H5", "H6",
+      "STRONG", "B", "EM", "I", "A", "UL", "OL", "LI",
+      "BLOCKQUOTE", "BR", "HR", "SPAN"
+    ]);
+    const allowedAttrs = {
+      A: new Set(["href", "target", "rel", "title"]),
+    };
+    let lastSelection = null;
+
+    function unwrap(el) {
+      const parent = el.parentNode;
+      if (!parent) return;
+      while (el.firstChild) {
+        parent.insertBefore(el.firstChild, el);
+      }
+      parent.removeChild(el);
+    }
+
+    function sanitizeHtml(html) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, "text/html");
+      const body = doc.body;
+
+      body.querySelectorAll("script, style, iframe, object, embed").forEach((el) => el.remove());
+
+      body.querySelectorAll("div").forEach((div) => {
+        const p = doc.createElement("p");
+        p.innerHTML = div.innerHTML;
+        div.replaceWith(p);
+      });
+
+      const all = Array.from(body.querySelectorAll("*"));
+      all.forEach((el) => {
+        if (!allowedTags.has(el.tagName)) {
+          unwrap(el);
+          return;
+        }
+
+        Array.from(el.attributes).forEach((attr) => {
+          if (!allowedAttrs[el.tagName] || !allowedAttrs[el.tagName].has(attr.name)) {
+            el.removeAttribute(attr.name);
+          }
+        });
+
+        if (el.tagName === "A") {
+          const href = el.getAttribute("href");
+          if (!href) {
+            unwrap(el);
+          } else {
+            if (!el.getAttribute("rel")) {
+              el.setAttribute("rel", "noopener noreferrer");
+            }
+            if (!el.getAttribute("target")) {
+              el.setAttribute("target", "_blank");
+            }
+          }
+        }
+      });
+
+      Array.from(body.childNodes).forEach((node) => {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+          const p = doc.createElement("p");
+          p.textContent = node.textContent;
+          body.replaceChild(p, node);
+        }
+      });
+
+      body.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li, blockquote").forEach((el) => {
+        const hasText = el.textContent.trim();
+        const hasBreak = el.querySelector("br");
+        if (!hasText && !hasBreak) {
+          el.remove();
+        }
+      });
+
+      return body.innerHTML;
+    }
+
+    function escapeAttr(value) {
+      return String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function decorateEditor() {
+      editor.querySelectorAll("*").forEach((el) => {
+        if (allowedTags.has(el.tagName)) {
+          el.setAttribute("data-tag", el.tagName.toLowerCase());
+        } else {
+          el.removeAttribute("data-tag");
+        }
+      });
+    }
+
+    function syncField() {
+      field.value = sanitizeHtml(editor.innerHTML);
+    }
+
+    function selectionInsideEditor(selection) {
+      if (!selection || selection.rangeCount < 1) return false;
+      const range = selection.getRangeAt(0);
+      const node = range.commonAncestorContainer;
+      return editor.contains(node) || node === editor;
+    }
+
+    function saveSelection() {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount < 1) return;
+      if (!selectionInsideEditor(selection)) return;
+      lastSelection = selection.getRangeAt(0).cloneRange();
+    }
+
+    function restoreSelection() {
+      if (!lastSelection) return;
+      const selection = window.getSelection();
+      if (!selection) return;
+      selection.removeAllRanges();
+      selection.addRange(lastSelection);
+    }
+
+    function execCommandSafe(cmd, value) {
+      try {
+        return document.execCommand(cmd, false, value);
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function sanitizeAndSync() {
+      const clean = sanitizeHtml(editor.innerHTML);
+      editor.innerHTML = clean || "<p><br></p>";
+      decorateEditor();
+      field.value = clean;
+      saveSelection();
+    }
+
+    function init() {
+      const clean = sanitizeHtml(field.value || "");
+      editor.innerHTML = clean || "<p><br></p>";
+      decorateEditor();
+      syncField();
+      saveSelection();
+    }
+
+    editor.addEventListener("input", () => {
+      syncField();
+      saveSelection();
+    });
+    editor.addEventListener("keyup", saveSelection);
+    editor.addEventListener("mouseup", saveSelection);
+    editor.addEventListener("blur", sanitizeAndSync);
+
+    const form = editor.closest("form");
+    if (form) {
+      form.addEventListener("submit", sanitizeAndSync);
+    }
+
+    document.querySelectorAll(".wysiwyg-toolbar [data-cmd]").forEach((btn) => {
+      btn.addEventListener("mousedown", (event) => {
+        // Evita perder seleção ao clicar na toolbar.
+        event.preventDefault();
+        saveSelection();
+      });
+
+      btn.addEventListener("click", (event) => {
+        event.preventDefault();
+        editor.focus();
+        restoreSelection();
+        const cmd = btn.getAttribute("data-cmd");
+        const rawValue = btn.getAttribute("data-value");
+        const value = rawValue ? rawValue.trim() : "";
+
+        if (cmd === "createLink") {
+          const rawUrl = prompt("URL do link (https://...)");
+          if (rawUrl) {
+            let url = rawUrl.trim();
+            if (url && !/^(https?:\/\/|mailto:)/i.test(url)) {
+              url = `https://${url}`;
+            }
+            const selection = window.getSelection();
+            if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
+              execCommandSafe("createLink", url);
+            } else {
+              const safeUrl = escapeAttr(url);
+              execCommandSafe(
+                "insertHTML",
+                `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a>`
+              );
+            }
+          }
+        } else if (cmd === "formatBlock" && value) {
+          // Navegadores variam entre "h2" e "<h2>".
+          const ok = execCommandSafe("formatBlock", value);
+          if (!ok) execCommandSafe("formatBlock", `<${value}>`);
+        } else {
+          execCommandSafe(cmd, null);
+        }
+
+        sanitizeAndSync();
+      });
+    });
+
+    init();
+  })();
+</script>
+{% endblock %}

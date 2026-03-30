@@ -1,0 +1,105 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}
+    {% if is_edit %}Editar Template Placid{% else %}Novo Template Placid{% endif %}
+{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 m3-wrap ui-scope">
+
+    {% if messages %}
+        <div class="mb-3">
+            {% for message in messages %}
+                <div class="alert m3-alert alert-{{ message.tags }} mb-2">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="m3-title">
+                {% if is_edit %}Editar template Placid{% else %}Novo template Placid{% endif %}
+            </h1>
+            <div class="m3-sub">
+                Cadastre UUID, nome e label para uso no vínculo por Tipo.
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'carrossel:placid_template_lista' %}" class="btn btn-outline-secondary btn-m3">
+                Voltar
+            </a>
+            {% if is_edit and obj %}
+              <a href="{% url 'carrossel:placid_template_slots_v2' obj.id %}" class="btn btn-outline-secondary btn-m3">
+                Configurar slots
+              </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="m3-card">
+        <div class="m3-card-bd">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label small text-muted mb-1">Nome</label>
+                        {{ form.nome }}
+                        {% if form.nome.errors %}
+                            <div class="text-danger small mt-1">{{ form.nome.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label class="form-label small text-muted mb-1">Label (opcional)</label>
+                        {{ form.label }}
+                        {% if form.label.errors %}
+                            <div class="text-danger small mt-1">{{ form.label.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">
+                            Texto amigável para UI. Se vazio, usa o nome.
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label small text-muted mb-1">UUID (Placid)</label>
+                        {{ form.uuid }}
+                        {% if form.uuid.errors %}
+                            <div class="text-danger small mt-1">{{ form.uuid.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">
+                            O identificador do template na API do Placid.
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check">
+                            {{ form.ativo }}
+                            <label class="form-check-label">Ativo</label>
+                        </div>
+                        {% if form.ativo.errors %}
+                            <div class="text-danger small mt-1">{{ form.ativo.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a href="{% url 'carrossel:placid_template_lista' %}" class="btn btn-outline-secondary btn-m3">Cancelar</a>
+                    <button type="submit" class="btn btn-m3 btn-m3-primary text-white">
+                        {% if is_edit %}Salvar{% else %}Criar{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

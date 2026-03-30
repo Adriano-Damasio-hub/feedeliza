@@ -1,0 +1,17 @@
+<div class="fd-hero-card">
+  Atualizado em
+  <strong>{{ now|date:"d/m/Y H:i" }}</strong>
+</div>
+
+<div class="fd-hero-actions">
+  <a class="fd-hero-btn fd-hero-btn--primary" href="{% url 'carrossel:input' %}">
+    <i class="bi bi-magic"></i>
+    <span>Criar post</span>
+  </a>
+  <a class="fd-hero-btn fd-hero-btn--ghost" href="{% url 'wordpress:post_list' %}">
+    Artigos
+  </a>
+  <a class="fd-hero-btn fd-hero-btn--ghost" href="{% url 'carrossel:lista' %}">
+    Posts
+  </a>
+</div>

@@ -1,0 +1,99 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Gerar Post do Artigo{% endblock %}
+
+{% block extra_head %}
+{# Se precisar de CSS específico desta página, coloque aqui #}
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-4 py-lg-5">
+
+  {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} mb-2">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 mb-1">Gerar post do artigo</h1>
+      <div class="text-muted small">
+        Artigo: <strong>{{ post.title }}</strong> (ID {{ post.id }})
+      </div>
+      {% if cliente %}
+        <div class="text-muted small mt-1">
+          Cliente: <strong>{{ cliente.nome|default:cliente }}</strong>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'wordpress:post_edit' post.id %}" class="btn btn-outline-secondary">
+        Voltar ao artigo
+      </a>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4 p-lg-4">
+
+      <form method="post">
+        {% csrf_token %}
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small text-muted mb-1">{{ form.tipo_id.label }}</label>
+            {{ form.tipo_id }}
+            {% if form.tipo_id.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.tipo_id.errors }}
+              </div>
+            {% endif %}
+            {% if form.tipo_id.help_text %}
+              <div class="form-text">{{ form.tipo_id.help_text }}</div>
+            {% else %}
+              <div class="form-text">
+                Este modelo define o fluxo do n8n e os templates do Placid vinculados ao tipo.
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small text-muted mb-1">{{ form.texto.label }}</label>
+          {{ form.texto }}
+          {% if form.texto.errors %}
+            <div class="text-danger small mt-1">
+              {{ form.texto.errors }}
+            </div>
+          {% endif %}
+          {% if form.texto.help_text %}
+            <div class="form-text">{{ form.texto.help_text }}</div>
+          {% else %}
+            <div class="form-text">
+              Dica: quanto mais direto e bem segmentado estiver o texto, melhor o resultado do post.
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row gap-2 justify-content-end">
+          <button type="submit" class="btn btn-primary">
+            Gerar post
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

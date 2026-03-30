@@ -1,0 +1,364 @@
+/* =========================
+   Design tokens (cores e sombras)
+   ========================= */
+:root{
+    --m3-surface: rgba(255,255,255,.92);
+    --m3-surface-2: rgba(255,255,255,.98);
+    --m3-outline: rgba(15, 23, 42, .14);
+    --m3-text: rgba(15,23,42,.92);
+    --m3-muted: rgba(15,23,42,.62);
+    --m3-shadow: 0 10px 30px rgba(15, 23, 42, .10);
+    --m3-shadow-soft: 0 6px 18px rgba(15, 23, 42, .08);
+    --m3-primary: #0d1529;
+    --m3-accent: #4099b2;
+    --m3-primary-weak: rgba(13, 21, 41, .12);
+    --m3-accent-weak: rgba(64, 153, 178, .16);
+    --m3-success: #16a34a;
+    --m3-danger: #dc2626;
+  }
+
+/* =========================
+   Layout base / tipografia
+   ========================= */
+.m3-wrap{ max-width: 1240px; }
+.m3-headline{ letter-spacing: .1px; color: var(--m3-text); }
+.m3-title{ font-weight: 700; letter-spacing: -.2px; color: var(--m3-text); margin: 0; }
+.m3-sub{ color: var(--m3-muted); }
+
+/* =========================
+   Cartões (superfícies)
+   ========================= */
+.m3-card{
+    background: var(--m3-surface);
+    border: 1px solid var(--m3-outline) !important;
+    box-shadow: var(--m3-shadow-soft) !important;
+    border-radius: 0 !important;
+    overflow: hidden;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+/* Header do card */
+.m3-card .card-header{
+    background: var(--m3-surface-2) !important;
+    border-bottom: 1px solid var(--m3-outline) !important;
+    border-radius: 0 !important;
+  }
+/* Body do card */
+.m3-card .card-body{ border-radius: 0 !important; }
+.m3-card .m3-card-hd{
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--m3-outline);
+    background: var(--m3-surface-2);
+  }
+.m3-card .m3-card-bd{ padding: 16px 18px; }
+
+/* =========================
+   Alertas (mensagens)
+   ========================= */
+.m3-alerts .alert{
+    border-radius: 0 !important;
+    border: 1px solid var(--m3-outline);
+    box-shadow: var(--m3-shadow-soft);
+  }
+.m3-alert{
+    border-radius: 0 !important;
+    border: 1px solid var(--m3-outline);
+    box-shadow: var(--m3-shadow-soft);
+  }
+
+/* =========================
+   Barra de ações (botões)
+   ========================= */
+.m3-actions{ display:flex; gap:10px; flex-wrap: wrap; align-items: stretch; }
+.m3-actions .btn{ border-radius: 0 !important; box-shadow: none; }
+.m3-actions .btn-outline-secondary,
+.m3-actions .btn-outline-primary{ border-color: var(--m3-outline); }
+.m3-actions-full .btn{
+    flex: 1 1 0;
+    min-width: 160px;
+    font-weight: 600;
+    letter-spacing: .2px;
+  }
+/* Botões outline com fundo branco para contraste */
+.m3-actions-full .btn-outline-secondary,
+.m3-actions-full .btn-outline-primary{
+    background: #fff;
+  }
+
+/* =========================
+   Botões (cores principais)
+   ========================= */
+.btn.btn-primary{
+    background: var(--m3-primary) !important;
+    border-color: var(--m3-primary) !important;
+    border-radius: 0 !important;
+  }
+.btn.btn-outline-primary{
+    border-color: var(--m3-accent) !important;
+    color: var(--m3-accent) !important;
+    border-radius: 0 !important;
+  }
+.btn.btn-outline-primary:hover{
+    background: var(--m3-accent) !important;
+    color: #fff !important;
+  }
+/* Botão de sucesso */
+.btn.btn-success{
+    background: var(--m3-success) !important;
+    border-color: var(--m3-success) !important;
+    border-radius: 0 !important;
+  }
+/* Botão de perigo */
+.btn.btn-outline-danger{
+    border-color: color-mix(in srgb, var(--m3-danger) 55%, var(--m3-outline)) !important;
+    color: var(--m3-danger) !important;
+    border-radius: 0 !important;
+  }
+
+.m3-btn-spinner{
+    display: inline-block;
+    width: .9rem;
+    height: .9rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: text-bottom;
+    animation: m3-spin .65s linear infinite;
+  }
+
+/* =========================
+   Badges e pills (sem arredondamento)
+   ========================= */
+.badge, .rounded, .rounded-3, .pill{ border-radius: 0 !important; }
+
+/* =========================
+   Inputs / selects
+   ========================= */
+.form-control, .form-select{
+    border-radius: 0 !important;
+    border-color: var(--m3-outline) !important;
+    box-shadow: none !important;
+  }
+/* Estado de foco dos inputs */
+.form-control:focus, .form-select:focus{
+    border-color: color-mix(in srgb, var(--m3-accent) 70%, var(--m3-outline)) !important;
+    box-shadow: 0 0 0 3px var(--m3-accent-weak) !important;
+  }
+/* Labels com leve espaçamento */
+.form-label{ letter-spacing: .2px; }
+
+/* =========================
+   Título editável (visual de H1)
+   ========================= */
+.m3-title-input{
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    padding: 0 !important;
+    font-weight: 700;
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+/* Cursor de edição no modo readonly */
+.m3-title-input[readonly]{
+    box-shadow: none !important;
+    cursor: pointer;
+  }
+/* Aparência ao focar para edição */
+.m3-title-input:focus{
+    background: #fff !important;
+    border-color: color-mix(in srgb, var(--m3-accent) 70%, var(--m3-outline)) !important;
+    padding: .35rem .5rem !important;
+  }
+
+/* =========================
+   Botões auxiliares (uso no post_form)
+   ========================= */
+.btn-m3{
+    border-radius: 0 !important;
+    padding: 10px 14px;
+    font-weight: 650;
+    box-shadow: none;
+  }
+.btn-m3-primary{
+    background: var(--m3-primary);
+    border-color: var(--m3-primary);
+  }
+.btn-m3-soft{
+    background: var(--m3-accent-weak);
+    border-color: transparent;
+    color: var(--m3-accent);
+  }
+.helptext{ color: var(--m3-muted); font-size: .92rem; }
+.field-err{
+    color: var(--m3-danger);
+    font-weight: 600;
+    margin-top: 6px;
+  }
+
+/* =========================
+   Badges de status (post_form)
+   ========================= */
+.m3-badge{
+    display:inline-flex; align-items:center; gap:8px;
+    padding: 7px 12px;
+    border-radius: 0 !important;
+    font-weight: 600;
+    border: 1px solid var(--m3-outline);
+    background: var(--m3-surface-2);
+    color: var(--m3-text);
+  }
+.m3-badge .dot{ width:10px; height:10px; border-radius:50%; background: var(--m3-outline); }
+.m3-badge.is-draft .dot{ background: #f59e0b; }
+.m3-badge.is-publish .dot{ background: var(--m3-accent); }
+.m3-badge.is-pending .dot{ background: #f59e0b; }
+.m3-badge.is-private .dot{ background: #64748b; }
+
+/* Wrapper do título e ícone de lápis */
+.m3-title-wrap{
+  position: relative;
+  flex: 1 1 auto;
+}
+.m3-title-wrap .m3-title-edit-icon{
+  position: absolute;
+  right: .25rem;
+  top: .1rem;
+  opacity: 0;
+  transition: opacity .15s ease;
+  pointer-events: none;
+}
+.m3-title-wrap:hover .m3-title-edit-icon{
+  opacity: .6;
+}
+
+/* =========================
+   Miniaturas (thumb strip)
+   ========================= */
+#col-imagens .thumb-strip::-webkit-scrollbar { height: 10px; }
+#col-imagens .thumb-strip::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,.18);
+    border-radius: 0;
+  }
+#col-imagens .thumb-item .card{
+    border-radius: 0 !important;
+    border-color: var(--m3-outline) !important;
+    box-shadow: var(--m3-shadow-soft) !important;
+  }
+
+#col-imagens .thumb-item{
+    cursor: pointer;
+  }
+
+#col-imagens .thumb-item:focus-visible{
+    outline: 2px solid color-mix(in srgb, var(--m3-accent) 75%, #ffffff);
+    outline-offset: 2px;
+  }
+
+#col-imagens .thumb-item:hover .card{
+    border-color: color-mix(in srgb, var(--m3-accent) 40%, var(--m3-outline)) !important;
+  }
+
+.thumb-open-link{
+    color: var(--m3-accent);
+  }
+
+.thumb-open-link:hover{
+    color: color-mix(in srgb, var(--m3-accent) 80%, #000);
+  }
+/* Container 4:5 para evitar corte */
+#col-imagens img{ border-radius: 0 !important; }
+#col-imagens .thumb-image{
+    width:100%;
+    aspect-ratio: 4 / 5;
+    background: rgba(15,23,42,.02);
+    border: 1px solid var(--m3-outline);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+/* Imagem encaixada (sem cortar) */
+#col-imagens .thumb-image img{
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    display:block;
+  }
+
+.js-page-card.is-target-page .card{
+    border-color: color-mix(in srgb, var(--m3-accent) 50%, var(--m3-outline)) !important;
+    box-shadow: 0 0 0 3px var(--m3-accent-weak), var(--m3-shadow-soft) !important;
+    transition: box-shadow .2s ease, border-color .2s ease;
+  }
+
+/* =========================
+   Cabeçalhos de seção
+   ========================= */
+.m3-section-title{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+/* Título da seção */
+.m3-section-title .title{
+    font-weight: 700;
+    letter-spacing: .2px;
+    color: var(--m3-text);
+  }
+
+/* =========================
+   Drag handle (reordenação)
+   ========================= */
+.drag-handle{
+    padding: 4px 6px;
+    border: 1px solid transparent;
+  }
+/* Hover do drag handle */
+.drag-handle:hover{
+    border-color: var(--m3-outline);
+    background: rgba(15,23,42,.03);
+  }
+
+/* =========================
+   Divisores
+   ========================= */
+hr{
+    border-top: 1px solid var(--m3-outline);
+    opacity: 1;
+  }
+
+/* =========================
+   Barra de status global
+   ========================= */
+#saveAllStatus{
+    display:none;
+    border: 1px solid var(--m3-outline);
+    box-shadow: var(--m3-shadow-soft);
+    background: var(--m3-surface-2);
+    padding: 10px 12px;
+    border-radius: 0;
+  }
+/* Indicador visual do status */
+#saveAllStatus .dot{
+    display:inline-block;
+    width:10px;height:10px;
+    margin-right:8px;
+    background: var(--m3-primary);
+    vertical-align: middle;
+  }
+/* Estado OK / ERRO / BUSY */
+#saveAllStatus.ok .dot{ background: var(--m3-success); }
+#saveAllStatus.err .dot{ background: var(--m3-danger); }
+#saveAllStatus.busy .dot{
+    animation: m3-pulse 1s ease-in-out infinite;
+  }
+/* Animação do status BUSY */
+@keyframes m3-pulse{
+    0%{ transform: scale(1); opacity: .6; }
+    50%{ transform: scale(1.25); opacity: 1; }
+    100%{ transform: scale(1); opacity: .6; }
+  }
+
+@keyframes m3-spin{
+    to { transform: rotate(360deg); }
+  }

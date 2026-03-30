@@ -1,0 +1,51 @@
+{% extends "layout/base.html" %}
+{% block title %}Excluir Slot{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+
+  {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 mb-1">Excluir Slot</h1>
+      <div class="text-muted small">Confirmação de exclusão.</div>
+    </div>
+    <a href="{% url 'carrossel:placid_slot_lista' %}" class="btn btn-outline-secondary">Voltar</a>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+      <p class="mb-2"><strong>Slot:</strong> {{ obj.label }} (<code>{{ obj.code }}</code>)</p>
+
+      {% if em_uso %}
+        <div class="alert alert-warning">
+          Não é possível excluir este slot porque ele está em uso.
+          <div class="mt-2 small">
+            {% if em_uso_assets %}• Possui assets vinculados.<br>{% endif %}
+            {% if em_uso_selections %}• Possui seleções em páginas.<br>{% endif %}
+            {% if em_uso_templates %}• Está mapeado em templates (compatibilidade).{% endif %}
+          </div>
+        </div>
+        <a href="{% url 'carrossel:placid_slot_lista' %}" class="btn btn-outline-secondary">Ok</a>
+      {% else %}
+        <div class="alert alert-danger">
+          Esta ação é irreversível.
+        </div>
+
+        <form method="post" action="{% url 'carrossel:placid_slot_delete' obj.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger">Confirmar exclusão</button>
+          <a href="{% url 'carrossel:placid_slot_lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

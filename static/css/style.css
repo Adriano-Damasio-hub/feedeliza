@@ -1,0 +1,304 @@
+/* ========= Base do app ========= */
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin:0; padding:0; }
+body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif; }
+
+/* Cores atuais do projeto */
+:root{
+  --brand-ink: #0d1529;
+  --brand-accent: #4099b2;
+  --brand-accent-weak: rgba(64,153,178,.22);
+  --brand-ink-weak: rgba(13,21,41,.12);
+
+  --surface-bg: #f4f6fb;           /* fundo do conteúdo */
+  --sidebar-bg: #0b1326;           /* base escura com contraste alto */
+  --sidebar-hover: rgba(64,153,178,.18);
+  --sidebar-active: rgba(64,153,178,.32);
+  --sidebar-border: rgba(255,255,255,.12);
+  --header-bg: #ffffff;
+  --header-border: #e5e7eb;
+  --text-muted: #6b7280;
+  --stroke: #e5e7eb;
+  --ok: #065f46;
+  --bad: #b91c1c;
+  --header-h: 64px;                /* altura do header */
+}
+
+/* ========= Layout (sidebar + header) ========= */
+#sidebar{
+  background: var(--sidebar-bg);
+  background-color: var(--sidebar-bg);
+  background-image: none;
+  color: #fff;
+  min-height: 100vh;
+  width: 260px;
+  transition: width .2s ease;
+  position: sticky;
+  top: 0;
+  border-right: 1px solid var(--sidebar-border);
+}
+#sidebar:not(.expanded){ width: 72px; }
+#sidebar .sidebar-inner{
+  padding: 14px 10px;
+  background: var(--sidebar-bg);
+}
+#sidebar .brand{ display:flex; align-items:center; justify-content:center; }
+#sidebar .logo{ width: 80%; height:auto; }
+#sidebar .sidebar-divider{ border-color: rgba(255,255,255,0.16); margin: 10px 0 14px; }
+#sidebar .nav-link{
+  display:flex; align-items:center;
+  padding: 10px 12px; border-radius: 8px;
+  color: #fff;
+  border: 1px solid transparent;
+}
+#sidebar .nav-link:hover{
+  background: var(--sidebar-hover);
+  border-color: rgba(64,153,178,.35);
+}
+#sidebar .nav-link.active{
+  background: var(--sidebar-active);
+  border-color: rgba(64,153,178,.6);
+}
+#sidebar .nav-link i{ width: 28px; text-align:center; opacity: .9; }
+#sidebar:not(.expanded) .nav-link span{ display:none; }
+
+/* Sidebar direita (abaixo do header e sobreposta por ele) */
+#sidebar-right{
+  position: fixed;
+  top: var(--header-h);
+  right: 0;
+  height: calc(100vh - var(--header-h));
+  background: #fff;
+  border-left: 1px solid var(--stroke);
+  width: 0;
+  overflow: auto;
+  transition: width .2s ease;
+  z-index: 5; /* abaixo do header */
+}
+#sidebar-right.expanded{ width: 320px; }
+.sidebar-right-inner{ padding: 16px; }
+
+/* Superfície / Header / Main */
+#app-surface{ background: var(--surface-bg); min-height: 100vh; width: 100%; }
+.app-header{
+  height: var(--header-h);
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--header-border);
+  padding: 0 12px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  position: sticky;
+  top: 0;
+  z-index: 10; /* header acima da sidebar direita */
+}
+.header-left, .header-right{ min-width: 120px; }
+.header-center{ display:flex; align-items:center; }
+
+/* Quando sidebars mudam */
+.sidebar-expanded-left #main-content,
+.sidebar-expanded-left.app-header { margin-left: 0; }
+.sidebar-expanded-right #main-content { margin-right: 320px; }
+.sidebar-expanded-right.app-header { margin-right: 0; }
+.sidebar-expanded-right .footer{ margin-right: 320px; }
+
+/* Mobile: sidebar direita ocupa a tela toda */
+@media (max-width: 992px){
+  #sidebar-right.expanded{ width: 100vw; }
+  .sidebar-expanded-right #main-content,
+  .sidebar-expanded-right .footer{
+    margin-right: 0;
+  }
+}
+
+/* Botões de ação no rodapé */
+.btn-reportar-erro,
+.btn-sugestoes{ border-radius: 8px; }
+
+/* Footer */
+.footer{ background: #111; color:#fff; }
+.footer a.btn{ color:#fff; border-color:#fff; }
+.footer a.btn:hover{ background:#fff; color:#111; }
+
+/* ========= Utilidades tipográficas ========= */
+.small{ font-size: 12px; }
+.muted{ color: var(--text-muted); }
+.num{ text-align:right; white-space:nowrap; }
+.pos{ color: var(--ok); }
+.neg{ color: var(--bad); }
+
+/* ========= Cartões e grids reutilizáveis ========= */
+.card{
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 12px;
+  background: transparent;
+}
+.kpis{
+  display:grid; grid-template-columns: repeat(6, minmax(0,1fr));
+  gap: 12px; margin: 12px 0 8px;
+}
+.cards{
+  display:grid; grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 12px; margin-top: 16px;
+}
+.grid{
+  display:grid; grid-template-columns: 2fr 1fr;
+  gap:12px; margin-top:12px;
+}
+
+/* ========= Tabelas base ========= */
+table{ width:100%; border-collapse: collapse; }
+th, td{
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--stroke);
+  vertical-align: top;
+}
+th{ text-align: left; font-weight: 600; }
+tfoot .num{ font-weight: 700; }
+
+/* ========= DRE (lista) ========= */
+.wrap{ max-width: 1180px; margin: auto; }
+#dre-tabela thead th:nth-child(1){ width: 160px; }
+#dre-tabela thead th:nth-child(3){ width: 180px; }
+#dre-tabela thead th:nth-child(4){ width: 36px; }
+
+.total{
+  font-weight: 700;
+  border-top: 2px solid #111827;
+}
+
+/* Linhas clicáveis */
+tr[data-href]{ cursor: pointer; }
+tbody tr:hover{ background: rgba(17,24,39,0.04); }
+
+/* Controles do topo da DRE */
+.controls{
+  display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;
+  margin: 12px 0 16px;
+}
+label{ display:flex; flex-direction:column; font-size:14px; gap:6px; }
+input, select, button{ padding: 8px 10px; font: inherit; }
+button{ cursor:pointer; border:1px solid var(--stroke); background:#f9fafb; border-radius:6px; }
+button:hover{ filter: brightness(0.98); }
+
+/* Acordeão */
+.indent{ display:inline-block; width:0; }
+tr.hidden{ display:none; }
+.toggle-cell{ text-align:right; width:36px; }
+.toggle-btn{
+  user-select:none; cursor:pointer; font-size:12px; line-height:1;
+  padding:2px 6px; border:1px solid transparent; background:transparent;
+}
+.toggle-btn.invisible{ visibility:hidden; }
+
+/* Pílulas (detalhe) */
+.pill{
+  display:inline-block; background:#f3f4f6; border:1px solid var(--stroke);
+  border-radius:999px; padding:2px 8px; margin:2px 4px 0 0; font-size:12px;
+}
+
+/* ========= Responsividade ========= */
+@media (max-width: 1200px){
+  .kpis{ grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
+@media (max-width: 992px){
+  #sidebar.expanded{ width: 220px; }
+  .cards{ grid-template-columns: 1fr; }
+  .grid{ grid-template-columns: 1fr; }
+}
+@media (max-width: 640px){
+  .kpis{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+  th, td{ padding: 8px 6px; }
+}
+
+/* ========= Modo escuro do SO ========= */
+@media (prefers-color-scheme: dark){
+  .footer{ background:#000; }
+  th, td, .card, .pill, button{ border-color: rgba(229,231,235,0.25); }
+  .pill{ background: rgba(243,244,246,0.08); }
+  button{ background: rgba(249,250,251,0.08); color:#fff; }
+  tbody tr:hover{ background: rgba(255,255,255,0.06); }
+}
+
+/* Força visibilidade dos botões "Expandir/Recolher" em qualquer tema */
+#expandir,
+#recolher{
+  border: 1px solid var(--stroke);
+  background: #f9fafb;
+  color: inherit;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+@media (prefers-color-scheme: dark){
+  #expandir,
+  #recolher{
+    background: #f9fafb;
+    color: #111827;
+    border-color: var(--stroke);
+  }
+}
+.controls button{
+  background:#f9fafb;
+  color:inherit;
+  border:1px solid var(--stroke);
+}
+@media (prefers-color-scheme: dark){
+  .controls button{
+    background:#f9fafb;
+    color:#111827;
+  }
+}
+
+/* Form de filtros na sidebar direita */
+#sidebar-right .dre-filtros{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#sidebar-right .dre-filtros label{
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#sidebar-right .dre-filtros input,
+#sidebar-right .dre-filtros select,
+#sidebar-right .dre-filtros button{
+  padding: 8px 10px;
+  font: inherit;
+}
+#sidebar-right .controls-actions{
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+/* Garante contraste dos botões mesmo se o SO estiver em dark mode */
+@media (prefers-color-scheme: dark){
+  #sidebar-right .dre-filtros button{
+    background: #f9fafb;
+    color: #111827;
+    border: 1px solid var(--stroke);
+  }
+}
+
+
+  #sidebar-right .dre-filtros label,
+  #sidebar-right .dre-filtros input,
+  #sidebar-right .dre-filtros select,
+  #sidebar-right .dre-filtros button {
+    width: 100%;
+  }
+
+  /* Empilha os botões de ação (cada um 100%) */
+  #sidebar-right .dre-filtros .controls-actions {
+    display: grid;
+    grid-template-columns: 1fr; /* 1 coluna = botões empilhados */
+    gap: 8px;
+  }
+
+  /* Se preferir os dois botões lado a lado, mas ocupando toda a linha, troque a linha acima por:
+     grid-template-columns: 1fr 1fr;
+     (mantendo o width:100%, cada botão preenche sua 

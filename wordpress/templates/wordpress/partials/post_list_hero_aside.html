@@ -1,0 +1,14 @@
+<div class="fd-hero-card">
+  {% if selected_cliente_id %}
+    Cliente filtrado: <strong>ID {{ selected_cliente_id }}</strong>
+  {% else %}
+    Visao agregada por usuario e cliente.
+  {% endif %}
+</div>
+
+<div class="fd-hero-actions">
+  <a class="fd-hero-btn fd-hero-btn--primary" href="{% url 'wordpress:post_create' %}">
+    <i class="bi bi-file-earmark-plus"></i>
+    <span>Novo artigo</span>
+  </a>
+</div>

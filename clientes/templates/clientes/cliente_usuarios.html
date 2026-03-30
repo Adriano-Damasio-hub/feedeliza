@@ -1,0 +1,177 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Usuários do Cliente{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 m3-wrap ui-scope">
+
+  {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+        <div class="alert m3-alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="m3-title">Usuários do cliente</h1>
+      <div class="m3-sub">
+        Cliente: <span class="fw-semibold">{{ cliente.nome }}</span> • <code>{{ cliente.slug }}</code>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'clientes:editar' cliente.id %}" class="btn btn-outline-secondary btn-m3">
+        Editar cliente
+      </a>
+      <a href="{% url 'clientes:user_criar_para_cliente' cliente.id %}" class="btn btn-m3 btn-m3-primary text-white">
+        <i class="bi bi-person-plus me-1"></i>
+        Criar usuário
+      </a>
+
+      <a href="{% url 'clientes:lista' %}" class="btn btn-outline-secondary btn-m3">
+        Voltar
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="m3-card">
+        <div class="m3-card-hd">Vincular usuário</div>
+        <div class="m3-card-bd">
+
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+
+            <div class="mb-3">
+              <label class="form-label small text-muted mb-1">{{ add_form.user.label }}</label>
+              {{ add_form.user }}
+              {% if add_form.user.errors %}<div class="text-danger small mt-1">{{ add_form.user.errors }}</div>{% endif %}
+              <div class="form-text">Somente usuários ainda não vinculados aparecem aqui.</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small text-muted mb-1">{{ add_form.role.label }}</label>
+              {{ add_form.role }}
+              {% if add_form.role.errors %}<div class="text-danger small mt-1">{{ add_form.role.errors }}</div>{% endif %}
+            </div>
+
+            <div class="d-flex justify-content-end">
+              <button type="submit" class="btn btn-m3 btn-m3-primary text-white">
+                Vincular
+              </button>
+            </div>
+          </form>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="m3-card">
+        <div class="m3-card-hd d-flex justify-content-between align-items-center">
+          <span>Usuários vinculados</span>
+          <span class="text-muted small">Total: {{ memberships|length }}</span>
+        </div>
+
+        <div class="m3-card-bd p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Usuário</th>
+                  <th>Email</th>
+                  <th style="width: 180px;">Papel</th>
+                  <th class="width: 180px;" style="width: 180px;">Ativo</th>
+                  <th class="text-end" style="width: 180px;">Ações</th>
+
+                </tr>
+              </thead>
+              <tbody>
+                {% if memberships %}
+                  {% for m in memberships %}
+                    <tr>
+                      <td class="py-3">
+                        <div class="fw-semibold">{{ m.user.username }}</div>
+                        <div class="text-muted small">ID: {{ m.user.id }}</div>
+                      </td>
+                      <td class="py-3">
+                        {% if m.user.email %}
+                          {{ m.user.email }}
+                        {% else %}
+                          <span class="text-muted">—</span>
+                        {% endif %}
+                      </td>
+                      <td class="py-3">
+                        <form method="post" class="d-flex gap-2 align-items-center">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="update_role">
+                          <input type="hidden" name="membership_id" value="{{ m.id }}">
+
+                          <select name="role" class="form-select form-select-sm">
+                            {% for value,label in m.ROLE_CHOICES %}
+                              <option value="{{ value }}" {% if m.role == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                          </select>
+
+                          <button type="submit" class="btn btn-sm btn-outline-secondary">
+                            Salvar
+                          </button>
+                        </form>
+                      </td>
+                      <td class="py-3">
+                        {% if m.ativo %}
+                          <span class="badge text-bg-success">Ativo</span>
+                        {% else %}
+                          <span class="badge text-bg-secondary">Inativo</span>
+                        {% endif %}
+                      </td>
+                      <td class="py-3 text-end">
+                        <form method="post" class="d-inline">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="toggle_active">
+                          <input type="hidden" name="membership_id" value="{{ m.id }}">
+                          <button type="submit" class="btn btn-sm btn-outline-secondary">
+                            {% if m.ativo %}Desativar{% else %}Ativar{% endif %}
+                          </button>
+                        </form>
+
+                        <form method="post" class="d-inline ms-2">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="remove">
+                          <input type="hidden" name="membership_id" value="{{ m.id }}">
+                          <button type="submit" class="btn btn-sm btn-outline-danger">
+                            Remover
+                          </button>
+                        </form>
+                      </td>
+
+                    </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="4" class="text-center text-muted py-4">
+                      Nenhum usuário vinculado.
+                    </td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

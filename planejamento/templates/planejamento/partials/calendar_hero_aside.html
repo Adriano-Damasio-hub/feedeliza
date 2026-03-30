@@ -1,0 +1,18 @@
+<div class="fd-hero-card">
+  {% if selected_approval %}
+    <strong>{{ month_items_count }}</strong> itens visiveis (de {{ month_items_total_count }})
+  {% else %}
+    <strong>{{ month_items_count }}</strong> itens no mes
+  {% endif %}
+  <span><strong>{{ selected_date_items_count }}</strong> no dia selecionado</span>
+  <span><strong>{{ editorial_summary.month_days_with_items }}</strong> dias com conteudo</span>
+</div>
+
+<div class="fd-hero-actions">
+  <a class="fd-hero-btn fd-hero-btn--ghost" href="{% url 'wordpress:post_list' %}">
+    Artigos
+  </a>
+  <a class="fd-hero-btn fd-hero-btn--ghost" href="{% url 'carrossel:lista' %}">
+    Posts
+  </a>
+</div>

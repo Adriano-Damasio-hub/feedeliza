@@ -1,0 +1,149 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}{% if is_edit %}Editar Cliente{% else %}Novo Cliente{% endif %}{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 m3-wrap ui-scope">
+
+  {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+        <div class="alert m3-alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="m3-title">{% if is_edit %}Editar cliente{% else %}Novo cliente{% endif %}</h1>
+      <div class="m3-sub">
+        Slug é opcional (se vazio, será gerado automaticamente).
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'clientes:lista' %}" class="btn btn-outline-secondary btn-m3">Voltar</a>
+
+      {% if is_edit and obj %}
+        <a href="{% url 'clientes:usuarios' obj.id %}" class="btn btn-outline-secondary btn-m3">Usuários</a>
+
+        {# ✅ NOVO: link para configuração Publer do cliente #}
+        <a href="{% url 'publer:cliente_config' obj.id %}" class="btn btn-outline-secondary btn-m3">
+          Publer
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="m3-card">
+    <div class="m3-card-bd">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert m3-alert alert-danger">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        {% if form.errors %}
+          <div class="alert m3-alert alert-danger">
+            <div class="fw-semibold mb-1">Há erros no formulário.</div>
+            <div class="small text-muted">Veja os campos destacados abaixo.</div>
+          </div>
+        {% endif %}
+
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <label class="form-label small text-muted mb-1">Nome</label>
+            {{ form.nome }}
+            {% if form.nome.errors %}<div class="text-danger small mt-1">{{ form.nome.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-lg-4">
+            <label class="form-label small text-muted mb-1">Slug (opcional)</label>
+            {{ form.slug }}
+            {% if form.slug.errors %}<div class="text-danger small mt-1">{{ form.slug.errors }}</div>{% endif %}
+            <div class="form-text">Se vazio, será gerado automaticamente.</div>
+          </div>
+
+          <div class="col-12 col-lg-2 d-flex align-items-end">
+            <div class="form-check">
+              {{ form.ativo }}
+              <label class="form-check-label" for="{{ form.ativo.id_for_label }}">Ativo</label>
+            </div>
+            {% if form.ativo.errors %}<div class="text-danger small mt-1">{{ form.ativo.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-lg-4">
+            <label class="form-label small text-muted mb-1">Tipo</label>
+            {{ form.kind }}
+            {% if form.kind.errors %}<div class="text-danger small mt-1">{{ form.kind.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-lg-4">
+            <label class="form-label small text-muted mb-1">Documento</label>
+            {{ form.documento }}
+            {% if form.documento.errors %}<div class="text-danger small mt-1">{{ form.documento.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-lg-4">
+            <label class="form-label small text-muted mb-1">Telefone</label>
+            {{ form.telefone }}
+            {% if form.telefone.errors %}<div class="text-danger small mt-1">{{ form.telefone.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <label class="form-label small text-muted mb-1">Email</label>
+            {{ form.email }}
+            {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors }}</div>{% endif %}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small text-muted mb-1">Token Publer</label>
+            {{ form.publer_token }}
+            {% if form.publer_token.errors %}<div class="text-danger small mt-1">{{ form.publer_token.errors }}</div>{% endif %}
+            <div class="form-text">Token para integração via API com o Publer.</div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small text-muted mb-1">Token WordPress</label>
+            {{ form.wordpress_token }}
+            {% if form.wordpress_token.errors %}<div class="text-danger small mt-1">{{ form.wordpress_token.errors }}</div>{% endif %}
+            <div class="form-text">Token/senha de aplicação para postar via API no WordPress.</div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Endereço do site (WordPress)</label>
+            {{ form.wordpress_site_url }}
+            {% if form.wordpress_site_url.errors %}
+              <div class="text-danger small mt-1">{{ form.wordpress_site_url.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small text-muted mb-1">{{ form.observacoes.label }}</label>
+            {{ form.observacoes }}
+            {% if form.observacoes.errors %}<div class="text-danger small mt-1">{{ form.observacoes.errors }}</div>{% endif %}
+            {% if form.observacoes.help_text %}<div class="form-text">{{ form.observacoes.help_text }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <a href="{% url 'clientes:lista' %}" class="btn btn-outline-secondary btn-m3">Cancelar</a>
+          <button type="submit" class="btn btn-m3 btn-m3-primary text-white">
+            {% if is_edit %}Salvar{% else %}Criar{% endif %}
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

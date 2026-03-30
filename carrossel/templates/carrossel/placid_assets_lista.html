@@ -1,0 +1,199 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Assets (Placid){% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 m3-wrap ui-scope">
+
+  {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+    <div>
+      <h1 class="h4 mb-1">Assets do Placid</h1>
+      <div class="text-muted small">
+        Catálogo de imagens por <strong>slot</strong>. Na dinâmica nova, assets são <strong>por cliente</strong>.
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'carrossel:placid_asset_criar' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>
+        Novo asset
+      </a>
+      <a href="{% url 'carrossel:placid_template_lista' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-grid-3x3-gap me-1"></i>
+        Templates
+      </a>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <form method="get" class="row g-2 align-items-end">
+
+        <div class="col-12 col-md-5">
+          <label class="form-label small text-muted mb-1">Busca</label>
+          <input type="text" name="q" class="form-control" value="{{ q|default:'' }}" placeholder="nome do asset, slot, label...">
+        </div>
+
+        <div class="col-12 col-md-3">
+          <label class="form-label small text-muted mb-1">Slot</label>
+          <select name="slot" class="form-select">
+            <option value="">Todos</option>
+            {% for s in slots %}
+              <option value="{{ s.id }}" {% if selected_slot|stringformat:"s" == s.id|stringformat:"s" %}selected{% endif %}>
+                {{ s.code }}{% if s.label %} — {{ s.label }}{% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-12 col-md-2">
+          <label class="form-label small text-muted mb-1">Status</label>
+          <select name="status" class="form-select">
+            <option value="" {% if not selected_status %}selected{% endif %}>Todos</option>
+            <option value="ativos" {% if selected_status == "ativos" %}selected{% endif %}>Ativos</option>
+            <option value="inativos" {% if selected_status == "inativos" %}selected{% endif %}>Inativos</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-outline-secondary w-100">
+            Filtrar
+          </button>
+          <a href="{% url 'carrossel:placid_asset_lista' %}" class="btn btn-outline-secondary w-100">
+            Limpar
+          </a>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th style="width: 120px;">Prévia</th>
+            <th>Nome</th>
+            <th>Cliente</th>
+            <th>Slot</th>
+            <th>Ativo</th>
+            <th class="text-end" style="width: 220px;">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in assets %}
+            <tr>
+              <td>
+                {% if a.image %}
+                  <img src="{{ a.image.url }}" alt="{{ a.name }}" class="rounded border"
+                       style="width: 96px; height: 64px; object-fit: cover;">
+                {% else %}
+                  <div class="rounded border bg-light d-flex align-items-center justify-content-center"
+                       style="width: 96px; height: 64px;">
+                    <span class="text-muted small">sem img</span>
+                  </div>
+                {% endif %}
+              </td>
+
+              <td>
+                <div class="fw-semibold">{{ a.name }}</div>
+                <div class="text-muted small">ID: {{ a.id }}</div>
+              </td>
+
+              <td>
+                {% if a.cliente %}
+                  <div class="fw-semibold">
+                    {% if a.cliente.nome %}{{ a.cliente.nome }}{% else %}{{ a.cliente }}{% endif %}
+                  </div>
+                  <div class="text-muted small">ID: {{ a.cliente.id }}</div>
+                {% else %}
+                  <span class="text-muted">—</span>
+                  <div class="text-muted small">Asset sem cliente</div>
+                {% endif %}
+              </td>
+
+              <td>
+                <div class="fw-semibold">{{ a.slot.code }}</div>
+                {% if a.slot.label %}
+                  <div class="text-muted small">{{ a.slot.label }}</div>
+                {% endif %}
+              </td>
+
+              <td>
+                {% if a.ativo %}
+                  <span class="badge text-bg-success">Sim</span>
+                {% else %}
+                  <span class="badge text-bg-secondary">Não</span>
+                {% endif %}
+              </td>
+
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-secondary"
+                   href="{% url 'carrossel:placid_asset_editar' a.id %}">
+                  Editar
+                </a>
+
+                <form method="post" class="d-inline ms-2"
+                      action="{% url 'carrossel:placid_asset_toggle_ativo' a.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    {% if a.ativo %}Desativar{% else %}Ativar{% endif %}
+                  </button>
+                </form>
+
+                <a class="btn btn-sm btn-outline-danger ms-2"
+                   href="{% url 'carrossel:placid_asset_confirm_delete' a.id %}">
+                  Excluir
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="text-muted">Nenhum asset encontrado com os filtros atuais.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+      <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="text-muted small">
+          Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} • Total: {{ page_obj.paginator.count }}
+        </div>
+        <nav aria-label="Paginação">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+              {% if page_obj.has_previous %}
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Anterior</a>
+              {% else %}
+                <span class="page-link">Anterior</span>
+              {% endif %}
+            </li>
+            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+              {% if page_obj.has_next %}
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Próxima</a>
+              {% else %}
+                <span class="page-link">Próxima</span>
+              {% endif %}
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

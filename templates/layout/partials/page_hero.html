@@ -1,0 +1,23 @@
+<section class="fd-page-hero{% if hero_nav_template %} fd-page-hero--with-nav{% endif %}{% if hero_body_class %} {{ hero_body_class }}{% endif %}">
+  <div class="fd-page-hero__top">
+    <div class="fd-page-hero__content">
+      {% if hero_eyebrow %}
+        <p class="fd-page-hero__eyebrow">{{ hero_eyebrow }}</p>
+      {% endif %}
+      <h1 class="fd-page-hero__title">{{ hero_title }}</h1>
+      {% if hero_description %}
+        <p class="fd-page-hero__description">{{ hero_description }}</p>
+      {% endif %}
+    </div>
+
+    {% if hero_aside_template %}
+      <div class="fd-page-hero__aside">
+        {% include hero_aside_template %}
+      </div>
+    {% endif %}
+  </div>
+
+  {% if hero_nav_template %}
+    {% include hero_nav_template %}
+  {% endif %}
+</section>

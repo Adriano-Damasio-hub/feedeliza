@@ -1,0 +1,38 @@
+<div class="fd-hero-card">
+  {% if obj %}
+    Artigo #{{ obj.id }}
+    {% if obj.cliente %}
+      <strong>{{ obj.cliente }}</strong>
+    {% endif %}
+    <span>Status: <strong>{{ obj.status|default:"draft" }}</strong></span>
+    <span>
+      Aprovacao:
+      <strong>
+        {% if obj.approval_status == "approved" %}
+          aprovado
+        {% elif obj.approval_status == "rejected" %}
+          rejeitado
+        {% elif obj.approval_status == "redo" %}
+          refazer
+        {% else %}
+          pendente
+        {% endif %}
+      </strong>
+    </span>
+  {% else %}
+    Preencha os campos e salve. Para enviar ao WordPress, use "Publicar agora" apos a revisao.
+  {% endif %}
+</div>
+
+<div class="fd-hero-actions">
+  {% if obj %}
+    <a class="fd-hero-btn fd-hero-btn--ghost" href="{% url 'wordpress:post_logs' obj.id %}">
+      Logs
+    </a>
+    {% if can_edit|default:True %}
+      <a class="fd-hero-btn fd-hero-btn--ghost" href="{% url 'wordpress:post_generate_carousel' obj.id %}">
+        Gerar post
+      </a>
+    {% endif %}
+  {% endif %}
+</div>

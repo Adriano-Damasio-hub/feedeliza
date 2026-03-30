@@ -1,0 +1,74 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Excluir tipo{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Excluir tipo</h1>
+            <div class="text-muted small">
+                Confirmação de exclusão do tipo.
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'carrossel:tipo_lista' %}" class="btn btn-outline-secondary">
+                Voltar
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <div class="mb-3">
+                <div class="fw-semibold">Tipo:</div>
+                <div class="text-muted">{{ obj.nome }}</div>
+            </div>
+
+            <div class="mb-3">
+                <div class="fw-semibold">Em uso:</div>
+                <div class="text-muted">{{ obj.carrosseis.count }} post(s)</div>
+            </div>
+
+            {% if em_uso %}
+                <div class="alert alert-warning">
+                    Este tipo está em uso por posts existentes e não pode ser excluído.
+                    Desative o tipo se quiser impedir novos usos.
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <form method="post" action="{% url 'carrossel:tipo_toggle_ativo' obj.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-secondary">
+                            {% if obj.ativo %}Desativar{% else %}Ativar{% endif %}
+                        </button>
+                    </form>
+                    <a href="{% url 'carrossel:tipo_lista' %}" class="btn btn-primary">
+                        Ok
+                    </a>
+                </div>
+            {% else %}
+                <div class="alert alert-danger">
+                    Esta ação é irreversível. Deseja realmente excluir este tipo?
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{% url 'carrossel:tipo_lista' %}" class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+                    <form method="post" action="{% url 'carrossel:tipo_delete' obj.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">
+                            Excluir
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

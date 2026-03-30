@@ -1,0 +1,356 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Posts salvos{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block page_hero %}
+  {% include "layout/partials/page_hero.html" with hero_eyebrow="Conteudo" hero_title="Posts salvos" hero_description="Organize por tipo e periodo. Abra o preview para editar e gerar imagens." %}
+{% endblock %}
+
+{% block header_title %}Posts salvos{% endblock %}
+{% block header_actions %}
+  {% if request.user.is_staff %}
+    <a href="{% url 'carrossel:input' %}" class="btn btn-primary">
+      <i class="bi bi-plus-square me-1"></i>
+      Criar post
+    </a>
+  {% else %}
+    <a href="{% url 'carrossel:novo_vazio' %}" class="btn btn-primary">
+      <i class="bi bi-plus-square me-1"></i>
+      Novo post
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="container pb-4 pb-lg-5 m3-wrap ui-scope">
+  <div class="card mb-3">
+    <div class="card-body">
+      <form method="get" class="row g-3 align-items-end">
+        <div class="col-12 col-lg-3">
+          <label class="form-label small text-muted mb-1" for="cliente_id">Cliente</label>
+          <select class="form-select" name="cliente_id" id="cliente_id">
+            <option value="">Todos os clientes</option>
+            {% for c in clientes %}
+              <option value="{{ c.id }}"
+                {% if selected_cliente_id|default:"" == c.id|stringformat:"s" %}selected{% endif %}>
+                {{ c.nome }} (ID {{ c.id }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-12 col-lg-3">
+          <label class="form-label small text-muted mb-1" for="tipo">Tipo</label>
+          <select class="form-select" name="tipo" id="tipo">
+            <option value="">Todos os tipos</option>
+            {% for t in tipos %}
+              <option value="{{ t.id }}"
+                {% if selected_tipo|default:"" == t.id|stringformat:"s" %}selected{% endif %}>
+                {{ t.nome }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-12 col-lg-2">
+          <label class="form-label small text-muted mb-1" for="status">Status</label>
+          <select class="form-select" name="status" id="status">
+            <option value="">Todos</option>
+            <option value="draft" {% if selected_status == "draft" %}selected{% endif %}>Rascunhos</option>
+            <option value="published" {% if selected_status == "published" %}selected{% endif %}>Publicados</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-lg-2">
+          <label class="form-label small text-muted mb-1" for="approval">Aprovação</label>
+          <select class="form-select" name="approval" id="approval">
+            <option value="">Todos</option>
+            {% for value, label in approval_choices %}
+              <option value="{{ value }}" {% if selected_approval == value %}selected{% endif %}>
+                {{ label }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-12 col-lg-2">
+          <label class="form-label small text-muted mb-1" for="from">Data inicial</label>
+          <input
+            type="date"
+            class="form-control"
+            name="from"
+            id="from"
+            value="{{ selected_from|default:'' }}"
+          >
+        </div>
+
+        <div class="col-12 col-lg-2">
+          <label class="form-label small text-muted mb-1" for="to">Data final</label>
+          <input
+            type="date"
+            class="form-control"
+            name="to"
+            id="to"
+            value="{{ selected_to|default:'' }}"
+          >
+        </div>
+
+        <div class="col-12 col-lg-3 d-grid d-md-flex gap-2 justify-content-md-end">
+          <button type="submit" class="btn btn-outline-secondary w-100">
+            Filtrar
+          </button>
+          <a href="{% url 'carrossel:lista' %}" class="btn btn-outline-secondary w-100">
+            Limpar
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+      <div class="text-muted small">Selecione posts para ações em massa.</div>
+      <form id="bulk-carousel-delete-form" method="post" action="{% url 'carrossel:bulk_delete' %}">
+        {% csrf_token %}
+        <input type="hidden" name="return_qs" value="{{ querystring }}">
+        <button type="submit" class="btn btn-sm btn-outline-danger">
+          Excluir selecionados
+        </button>
+      </form>
+    </div>
+    <div class="card-header border-top">
+      {% if can_approve %}
+        <form id="bulk-carousel-approval-form" class="row g-2 align-items-end" method="post" action="{% url 'carrossel:bulk_approval' %}">
+          {% csrf_token %}
+          <input type="hidden" name="return_qs" value="{{ querystring }}">
+          <div class="col-12 col-md-3">
+            <label class="form-label small text-muted mb-1">Aprovação</label>
+            <select class="form-select form-select-sm" name="approval_status">
+              <option value="">Selecione</option>
+              {% for value, label in approval_choices %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small text-muted mb-1">Comentário (obrigatório para refazer)</label>
+            <input class="form-control form-control-sm" name="comment" placeholder="Motivo ou ajustes solicitados (opcional para rejeitar)">
+          </div>
+          <div class="col-12 col-md-3 d-grid">
+            <button type="submit" class="btn btn-sm btn-outline-primary">
+              Aplicar aprovação
+            </button>
+          </div>
+        </form>
+      {% else %}
+        <div class="text-muted small">Você não possui permissão para aprovar posts.</div>
+      {% endif %}
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th style="width: 36px;" class="text-center">
+              <input
+                id="select-all-carousels"
+                class="form-check-input"
+                type="checkbox"
+                aria-label="Selecionar todos"
+              >
+            </th>
+            <th style="width: 36%;">Título da capa</th>
+
+            {% if request.user.is_staff %}
+              <th style="width: 18%;">Cliente</th>
+            {% endif %}
+
+            <th style="width: 18%;">Tipo</th>
+            <th style="width: 12%;">Páginas</th>
+            <th style="width: 14%;">Aprovação</th>
+            <th style="width: 20%;">Criado em</th>
+            <th style="width: 14%;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in carrosseis %}
+            <tr>
+              <td class="text-center">
+                <input
+                  class="form-check-input bulk-carousel-checkbox"
+                  type="checkbox"
+                  value="{{ c.obj.id }}"
+                  aria-label="Selecionar post {{ c.obj.id }}"
+                >
+              </td>
+              <td class="py-3">
+                <div class="fw-semibold">
+                  <a class="text-decoration-none" href="{% url 'carrossel:preview_id' c.obj.id %}">
+                    {{ c.titulo }}
+                  </a>
+                </div>
+                <div class="text-muted small">
+                  ID: {{ c.obj.id }}
+                </div>
+              </td>
+
+              {% if request.user.is_staff %}
+                <td class="py-3">
+                  {% if c.cliente %}
+                    <span class="badge text-bg-light border">
+                      {{ c.cliente }}
+                    </span>
+                  {% else %}
+                    <span class="text-muted">—</span>
+                  {% endif %}
+                </td>
+              {% endif %}
+
+              <td class="py-3">
+                {% if c.tipo %}
+                  <span class="badge text-bg-light border">
+                    {{ c.tipo }}
+                  </span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+
+              <td class="py-3">
+                <span class="fw-semibold">{{ c.num_paginas }}</span>
+              </td>
+
+              <td class="py-3">
+                {% if c.obj.approval_status == "approved" %}
+                  <span class="badge text-bg-success">Aprovado</span>
+                {% elif c.obj.approval_status == "rejected" %}
+                  <span class="badge text-bg-danger">Rejeitado</span>
+                {% elif c.obj.approval_status == "redo" %}
+                  <span class="badge text-bg-warning">Refazer</span>
+                {% else %}
+                  <span class="badge text-bg-secondary">Pendente</span>
+                {% endif %}
+              </td>
+
+              <td class="py-3">
+                {{ c.created_at|date:"d/m/Y H:i" }}
+              </td>
+
+              <td class="text-end py-3 pe-3">
+                <a href="{% url 'carrossel:preview_id' c.obj.id %}"
+                   class="btn btn-sm btn-outline-secondary">
+                  Ver preview
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="{% if request.user.is_staff %}8{% else %}7{% endif %}" class="text-muted">
+                Nenhum post foi encontrado com os filtros atuais.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+      <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="text-muted small">
+          Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} • Total: {{ page_obj.paginator.count }}
+        </div>
+        <nav aria-label="Paginação">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+              {% if page_obj.has_previous %}
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Anterior</a>
+              {% else %}
+                <span class="page-link">Anterior</span>
+              {% endif %}
+            </li>
+            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+              {% if page_obj.has_next %}
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Próxima</a>
+              {% else %}
+                <span class="page-link">Próxima</span>
+              {% endif %}
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    const selectAll = document.getElementById("select-all-carousels");
+    const checkboxes = Array.from(document.querySelectorAll(".bulk-carousel-checkbox"));
+    const deleteForm = document.getElementById("bulk-carousel-delete-form");
+    const approvalForm = document.getElementById("bulk-carousel-approval-form");
+
+    if (selectAll) {
+      selectAll.addEventListener("change", function() {
+        checkboxes.forEach((cb) => {
+          cb.checked = selectAll.checked;
+        });
+      });
+    }
+
+    function attachIds(form) {
+      form.querySelectorAll("input[name='ids']").forEach((n) => n.remove());
+      const selected = checkboxes.filter((cb) => cb.checked);
+      selected.forEach((cb) => {
+        const hidden = document.createElement("input");
+        hidden.type = "hidden";
+        hidden.name = "ids";
+        hidden.value = cb.value;
+        form.appendChild(hidden);
+      });
+      return selected.length;
+    }
+
+    if (deleteForm) {
+      deleteForm.addEventListener("submit", function(event) {
+        const total = attachIds(deleteForm);
+        if (!total) {
+          event.preventDefault();
+          alert("Selecione ao menos um post para excluir.");
+          return;
+        }
+        if (!confirm(`Excluir ${total} post(s)?`)) {
+          event.preventDefault();
+        }
+      });
+    }
+
+    if (approvalForm) {
+      approvalForm.addEventListener("submit", function(event) {
+        const total = attachIds(approvalForm);
+        if (!total) {
+          event.preventDefault();
+          alert("Selecione ao menos um post para aprovar/rejeitar/refazer.");
+          return;
+        }
+        const status = approvalForm.querySelector("select[name='approval_status']");
+        const comment = approvalForm.querySelector("input[name='comment']");
+        if (!status || !status.value) {
+          event.preventDefault();
+          alert("Selecione um status de aprovação.");
+          return;
+        }
+        if (status.value === "redo" && comment && !comment.value.trim()) {
+          event.preventDefault();
+          alert("Comentário é obrigatório para refazer.");
+          return;
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Clientes{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block header_title %}
+  <span class="pill">administracao</span>
+  <strong>Clientes</strong>
+{% endblock %}
+
+{% block page_hero %}
+  {% include "layout/partials/page_hero.html" with hero_eyebrow="Administracao" hero_title="Clientes" hero_description="Gestao de clientes e vinculos de usuarios. Somente staff e admin." hero_aside_template="clientes/partials/clientes_lista_hero_aside.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="container pb-4 pb-lg-5 m3-wrap ui-scope">
+
+  {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <form method="get" class="row g-2 align-items-end">
+
+        <div class="col-12 col-md-6">
+          <label class="form-label small text-muted mb-1">Busca</label>
+          <input type="text" name="q" class="form-control" value="{{ q|default:'' }}"
+                 placeholder="nome ou slug">
+        </div>
+
+        <div class="col-12 col-md-3">
+          <label class="form-label small text-muted mb-1">Status</label>
+          <select name="status" class="form-select">
+            <option value="" {% if not selected_status %}selected{% endif %}>Todos</option>
+            <option value="ativos" {% if selected_status == "ativos" %}selected{% endif %}>Ativos</option>
+            <option value="inativos" {% if selected_status == "inativos" %}selected{% endif %}>Inativos</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-md-3 d-flex gap-2">
+          <button class="btn btn-outline-secondary w-100" type="submit">
+            Filtrar
+          </button>
+          <a href="{% url 'clientes:lista' %}" class="btn btn-outline-secondary w-100">
+            Limpar
+          </a>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Slug</th>
+            <th>Status</th>
+            <th>Usuários</th>
+            <th class="text-end" style="width: 280px;">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in clientes %}
+            <tr>
+              <td class="py-3">
+                <div class="fw-semibold">{{ c.nome }}</div>
+                <div class="text-muted small">ID: {{ c.id }}</div>
+              </td>
+              <td class="py-3">
+                <code>{{ c.slug }}</code>
+              </td>
+              <td class="py-3">
+                {% if c.ativo %}
+                  <span class="badge text-bg-success">Ativo</span>
+                {% else %}
+                  <span class="badge text-bg-secondary">Inativo</span>
+                {% endif %}
+              </td>
+              <td class="py-3">
+                <span class="fw-semibold">{{ c.user_count }}</span>
+              </td>
+              <td class="py-3 text-end">
+                <a href="{% url 'clientes:usuarios' c.id %}" class="btn btn-sm btn-outline-secondary">
+                  Usuários
+                </a>
+                <a href="{% url 'clientes:editar' c.id %}" class="btn btn-sm btn-outline-secondary ms-2">
+                  Editar
+                </a>
+                <a href="{% url 'clientes:confirm_delete' c.id %}" class="btn btn-sm btn-outline-danger ms-2">
+                  Excluir
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5" class="text-muted">Nenhum cliente encontrado.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+      <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="text-muted small">
+          Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} • Total: {{ page_obj.paginator.count }}
+        </div>
+        <nav aria-label="Paginação">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+              {% if page_obj.has_previous %}
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Anterior</a>
+              {% else %}
+                <span class="page-link">Anterior</span>
+              {% endif %}
+            </li>
+            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+              {% if page_obj.has_next %}
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Próxima</a>
+              {% else %}
+                <span class="page-link">Próxima</span>
+              {% endif %}
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

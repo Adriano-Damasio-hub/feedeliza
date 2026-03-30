@@ -1,0 +1,124 @@
+{% load static %}
+<aside class="fd-sidebar offcanvas offcanvas-start offcanvas-lg" tabindex="-1" id="fdSidebar" aria-label="Navegacao principal">
+  <div class="offcanvas-header fd-sidebar-mobile-header d-lg-none">
+    <a class="fd-brand" href="{% url 'carrossel:home' %}" aria-label="Feedeliza">
+      <span class="fd-brand-logo-wrap">
+        <img class="fd-brand-logo" src="{% get_media_prefix %}logo-feedeliza-fundo-escuro.png" alt="Feedeliza">
+      </span>
+      <span class="fd-brand-mini" aria-hidden="true">
+        <img class="fd-brand-logo fd-brand-logo--mini" src="{% get_media_prefix %}logo-feedeliza-fundo-escuro.png" alt="">
+      </span>
+    </a>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Fechar"></button>
+  </div>
+
+  <div class="fd-sidebar-inner offcanvas-body">
+    <a class="fd-brand fd-brand-desktop d-none d-lg-flex" href="{% url 'carrossel:home' %}" aria-label="Feedeliza">
+      <span class="fd-brand-logo-wrap">
+        <img class="fd-brand-logo" src="{% get_media_prefix %}logo-feedeliza-fundo-escuro.png" alt="Feedeliza">
+      </span>
+      <span class="fd-brand-mini" aria-hidden="true">
+        <img class="fd-brand-logo fd-brand-logo--mini" src="{% get_media_prefix %}logo-feedeliza-fundo-escuro.png" alt="">
+      </span>
+    </a>
+
+    <nav class="fd-sidebar-nav" aria-label="Operacao">
+      <div class="fd-sidebar-section-label">Operacao</div>
+      <a
+        class="fd-sidebar-link{% if request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'home' %} is-active{% endif %}"
+        href="{% url 'carrossel:home' %}"
+      >
+        <i class="bi bi-speedometer2" aria-hidden="true"></i>
+        <span class="fd-sidebar-link-text">Dashboard</span>
+      </a>
+      <a
+        class="fd-sidebar-link{% if request.resolver_match and request.resolver_match.app_name == 'planejamento' and request.resolver_match.url_name == 'calendar' %} is-active{% endif %}"
+        href="{% url 'planejamento:calendar' %}"
+      >
+        <i class="bi bi-calendar3" aria-hidden="true"></i>
+        <span class="fd-sidebar-link-text">Planejamento</span>
+      </a>
+    </nav>
+
+    <div class="fd-sidebar-divider"></div>
+
+    <nav class="fd-sidebar-nav" aria-label="Conteudo">
+      <div class="fd-sidebar-section-label">Conteudo</div>
+      <a
+        class="fd-sidebar-link{% if request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'input' %} is-active{% endif %}"
+        href="{% url 'carrossel:input' %}"
+      >
+        <i class="bi bi-magic" aria-hidden="true"></i>
+        <span class="fd-sidebar-link-text">Criar post</span>
+      </a>
+      <a
+        class="fd-sidebar-link{% if request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'lista' %} is-active{% endif %}"
+        href="{% url 'carrossel:lista' %}"
+      >
+        <i class="bi bi-collection" aria-hidden="true"></i>
+        <span class="fd-sidebar-link-text">Posts</span>
+      </a>
+
+      {% if request.user.is_authenticated %}
+        <a
+          class="fd-sidebar-link{% if request.resolver_match and request.resolver_match.namespace == 'wordpress' and request.resolver_match.url_name == 'post_list' or request.resolver_match and request.resolver_match.namespace == 'wordpress' and request.resolver_match.url_name == 'post_edit' or request.resolver_match and request.resolver_match.namespace == 'wordpress' and request.resolver_match.url_name == 'post_confirm_delete' or request.resolver_match and request.resolver_match.namespace == 'wordpress' and request.resolver_match.url_name == 'post_generate_carousel' %} is-active{% endif %}"
+          href="{% url 'wordpress:post_list' %}"
+        >
+          <i class="bi bi-wordpress" aria-hidden="true"></i>
+          <span class="fd-sidebar-link-text">Artigos</span>
+        </a>
+        <a
+          class="fd-sidebar-link{% if request.resolver_match and request.resolver_match.namespace == 'wordpress' and request.resolver_match.url_name == 'post_create' %} is-active{% endif %}"
+          href="{% url 'wordpress:post_create' %}"
+        >
+          <i class="bi bi-file-earmark-plus" aria-hidden="true"></i>
+          <span class="fd-sidebar-link-text">Novo artigo</span>
+        </a>
+      {% endif %}
+    </nav>
+
+    {% if request.user.is_authenticated and request.user.is_staff %}
+      <div class="fd-sidebar-divider"></div>
+
+      <nav class="fd-sidebar-nav" aria-label="Administracao">
+        <div class="fd-sidebar-section-label">Administracao</div>
+        <a
+          class="fd-sidebar-link{% if request.resolver_match and request.resolver_match.app_name == 'clientes' %} is-active{% endif %}"
+          href="{% url 'clientes:lista' %}"
+        >
+          <i class="bi bi-buildings" aria-hidden="true"></i>
+          <span class="fd-sidebar-link-text">Clientes</span>
+        </a>
+        <a
+          class="fd-sidebar-link{% if request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_template_lista' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_template_criar' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_template_editar' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_template_confirm_delete' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_template_slots_v2' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_template_slots' %} is-active{% endif %}"
+          href="{% url 'carrossel:placid_template_lista' %}"
+        >
+          <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>
+          <span class="fd-sidebar-link-text">Templates</span>
+        </a>
+        <a
+          class="fd-sidebar-link{% if request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_slot_lista' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_slot_criar' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_slot_editar' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_slot_confirm_delete' %} is-active{% endif %}"
+          href="{% url 'carrossel:placid_slot_lista' %}"
+        >
+          <i class="bi bi-sliders" aria-hidden="true"></i>
+          <span class="fd-sidebar-link-text">Slots</span>
+        </a>
+        <a
+          class="fd-sidebar-link{% if request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_asset_lista' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_asset_criar' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_asset_editar' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_asset_confirm_delete' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_asset_lista_slot' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'placid_asset_criar_slot' %} is-active{% endif %}"
+          href="{% url 'carrossel:placid_asset_lista' %}"
+        >
+          <i class="bi bi-image" aria-hidden="true"></i>
+          <span class="fd-sidebar-link-text">Assets</span>
+        </a>
+        <a
+          class="fd-sidebar-link{% if request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'tipo_lista' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'tipo_criar' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'tipo_editar' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'tipo_confirm_delete' or request.resolver_match and request.resolver_match.app_name == 'carrossel' and request.resolver_match.url_name == 'tipo_templates_v2' %} is-active{% endif %}"
+          href="{% url 'carrossel:tipo_lista' %}"
+        >
+          <i class="bi bi-diagram-3" aria-hidden="true"></i>
+          <span class="fd-sidebar-link-text">Tipos</span>
+        </a>
+      </nav>
+    {% endif %}
+
+  </div>
+</aside>

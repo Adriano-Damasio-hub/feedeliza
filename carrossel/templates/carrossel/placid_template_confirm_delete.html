@@ -1,0 +1,71 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Excluir Template Placid{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+
+    {% if messages %}
+        <div class="mb-3">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} mb-2">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Excluir template Placid</h1>
+            <div class="text-muted small">
+                Esta ação não pode ser desfeita.
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'carrossel:placid_template_lista' %}" class="btn btn-outline-secondary">
+                Voltar
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <div class="mb-3">
+                <div class="fw-semibold">Você tem certeza que deseja excluir este template?</div>
+                <div class="text-muted small mt-1">
+                    <div>Nome: <span class="fw-semibold">{{ obj.nome }}</span></div>
+                    <div>Label: <span class="fw-semibold">{{ obj.label|default:"-" }}</span></div>
+                    <div>UUID: <code>{{ obj.uuid }}</code></div>
+                </div>
+            </div>
+
+            {% if em_uso %}
+                <div class="alert alert-warning">
+                    Este template está em uso por algum tipo. Remova os vínculos antes de excluir.
+                </div>
+                <div class="d-flex justify-content-end">
+                    <a href="{% url 'carrossel:placid_template_lista' %}" class="btn btn-outline-secondary">
+                        Entendi
+                    </a>
+                </div>
+            {% else %}
+                <form method="post" action="{% url 'carrossel:placid_template_delete' obj.id %}">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'carrossel:placid_template_lista' %}" class="btn btn-outline-secondary">
+                            Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-danger">
+                            Excluir definitivamente
+                        </button>
+                    </div>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

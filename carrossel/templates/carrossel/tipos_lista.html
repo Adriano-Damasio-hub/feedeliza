@@ -1,0 +1,192 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Tipos de Post{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 m3-wrap ui-scope">
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+        <div>
+            <h1 class="h4 mb-1">Tipos de post</h1>
+            <div class="text-muted small">
+                Tipos podem ser <strong>internos (staff)</strong> ou <strong>vinculados a um cliente</strong>.
+                Somente administradores gerenciam esta tela.
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'carrossel:tipo_criar' %}" class="btn btn-primary">
+                Novo tipo
+            </a>
+            <a href="{% url 'carrossel:lista' %}" class="btn btn-outline-secondary">
+                Ver posts
+            </a>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="get" class="row g-2 align-items-end">
+
+                <div class="col-12 col-md-3">
+                    <label class="form-label small text-muted mb-1" for="status">Status</label>
+                    <select class="form-select" name="status" id="status">
+                        <option value="" {% if not selected_status %}selected{% endif %}>Todos</option>
+                        <option value="ativos" {% if selected_status == "ativos" %}selected{% endif %}>Ativos</option>
+                        <option value="inativos" {% if selected_status == "inativos" %}selected{% endif %}>Inativos</option>
+                    </select>
+                </div>
+
+                {% if request.user.is_staff %}
+                <div class="col-12 col-md-5">
+                    <label class="form-label small text-muted mb-1" for="cliente">Cliente</label>
+                    <select class="form-select" name="cliente" id="cliente">
+                        <option value="" {% if not selected_cliente %}selected{% endif %}>Todos</option>
+                        {% for c in clientes %}
+                            <option value="{{ c.id }}" {% if selected_cliente|stringformat:"s" == c.id|stringformat:"s" %}selected{% endif %}>
+                                {% if c.nome %}{{ c.nome }}{% else %}{{ c }}{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                <div class="col-12 col-md-4 d-grid d-md-flex gap-2 justify-content-md-end">
+                    <button type="submit" class="btn btn-outline-secondary w-100">
+                        Filtrar
+                    </button>
+                    <a href="{% url 'carrossel:tipo_lista' %}" class="btn btn-outline-secondary w-100">
+                        Limpar
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 20%;">Nome</th>
+                            <th style="width: 18%;">Cliente</th>
+                            <th style="width: 14%;">Status</th>
+                            <th style="width: 22%;">Webhook</th>
+                            <th style="width: 10%;" class="text-end"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in tipos %}
+                            <tr>
+                                <td class="py-3">
+                                    <div class="fw-semibold">{{ t.nome }}</div>
+                                    <div class="text-muted small">ID: {{ t.id }}</div>
+                                </td>
+
+                                <td class="py-3">
+                                    {% if t.cliente %}
+                                        <div class="fw-semibold">
+                                            {% if t.cliente.nome %}{{ t.cliente.nome }}{% else %}{{ t.cliente }}{% endif %}
+                                        </div>
+                                        <div class="text-muted small">ID: {{ t.cliente.id }}</div>
+                                    {% else %}
+                                        <span class="badge text-bg-light border">Interno</span>
+                                        <div class="text-muted small">Disponível para staff</div>
+                                    {% endif %}
+                                </td>
+
+                                <td class="py-3">
+                                    {% if t.ativo %}
+                                        <span class="badge text-bg-success">Ativo</span>
+                                    {% else %}
+                                        <span class="badge text-bg-secondary">Inativo</span>
+                                    {% endif %}
+                                    <div class="text-muted small mt-1">
+                                        Em uso: {{ t.carrosseis.count }}
+                                    </div>
+                                </td>
+
+                                <td class="py-3">
+                                    {% if t.n8n_webhook_url %}
+                                        <div class="text-truncate" style="max-width: 320px;">
+                                            {{ t.n8n_webhook_url }}
+                                        </div>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                        <div class="text-muted small">Vai usar o fallback global</div>
+                                    {% endif %}
+                                </td>
+
+
+                                <td class="py-3 text-end">
+                                    <div class="d-inline-flex gap-2">
+                                        <a href="{% url 'carrossel:tipo_editar' t.id %}" class="btn btn-sm btn-outline-secondary">
+                                            Editar
+                                        </a>
+
+                                        <a href="{% url 'carrossel:tipo_templates_v2' t.id %}"
+                                            class="btn btn-sm btn-outline-secondary">
+                                            Templates
+                                        </a>
+
+                                        <form method="post" action="{% url 'carrossel:tipo_toggle_ativo' t.id %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                {% if t.ativo %}Desativar{% else %}Ativar{% endif %}
+                                            </button>
+                                        </form>
+
+                                        <form method="post" action="{% url 'carrossel:tipo_duplicar' t.id %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                Duplicar
+                                            </button>
+                                        </form>
+
+                                        <a href="{% url 'carrossel:tipo_confirm_delete' t.id %}" class="btn btn-sm btn-outline-danger">
+                                            Excluir
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-muted">Nenhum tipo encontrado.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if page_obj and page_obj.paginator.num_pages > 1 %}
+              <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="text-muted small">
+                  Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} • Total: {{ page_obj.paginator.count }}
+                </div>
+                <nav aria-label="Paginação">
+                  <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+                      {% if page_obj.has_previous %}
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Anterior</a>
+                      {% else %}
+                        <span class="page-link">Anterior</span>
+                      {% endif %}
+                    </li>
+                    <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+                      {% if page_obj.has_next %}
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Próxima</a>
+                      {% else %}
+                        <span class="page-link">Próxima</span>
+                      {% endif %}
+                    </li>
+                  </ul>
+                </nav>
+              </div>
+            {% endif %}
+        </div>
+</div>
+{% endblock %}

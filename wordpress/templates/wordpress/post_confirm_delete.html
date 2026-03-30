@@ -1,0 +1,23 @@
+{% extends "layout/base.html" %}
+
+{% block title %}Excluir artigo{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h1 class="h5">Excluir artigo</h1>
+    <p class="text-muted mb-3">
+      Tem certeza que deseja excluir <strong>{{ obj.title }}</strong>?
+      (Isso remove apenas do seu sistema. Não apaga do WordPress remoto.)
+    </p>
+
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'wordpress:post_edit' obj.id %}">Cancelar</a>
+      <form method="post" action="{% url 'wordpress:post_delete' obj.id %}">
+        {% csrf_token %}
+        <button class="btn btn-danger" type="submit">Excluir</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

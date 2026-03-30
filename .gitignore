@@ -1,0 +1,18 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Virtualenv
+.venv/
+.env
+.env.*
+
+# Media uploads
+media/
+
+# Collectstatic output
+staticfiles/
+
+# Local runtime artifacts
+db.sqlite3
+logs/

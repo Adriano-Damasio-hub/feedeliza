@@ -1,0 +1,318 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}
+    {% if is_edit %}Editar tipo{% else %}Novo tipo{% endif %}
+{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 m3-wrap ui-scope">
+
+    {% if messages %}
+        <div class="mb-3">
+            {% for message in messages %}
+                <div class="alert m3-alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="m3-title">
+                {% if is_edit %}Editar tipo{% else %}Novo tipo{% endif %}
+            </h1>
+            <div class="m3-sub">
+                Configure templates do Placid, webhook do n8n e destino Publer (rede + formato).
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'carrossel:tipo_lista' %}" class="btn btn-outline-secondary btn-m3">
+                Voltar
+            </a>
+        </div>
+    </div>
+
+    <div class="m3-card">
+        <div class="m3-card-bd">
+
+            {% if form.non_field_errors %}
+                <div class="alert m3-alert alert-danger">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="row g-3">
+
+                    <div class="col-12 col-lg-6">
+                        <label class="form-label small text-muted mb-1">Nome</label>
+                        {{ form.nome }}
+                        {% if form.nome.errors %}
+                            <div class="text-danger small mt-1">{{ form.nome.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-12 col-lg-3">
+                        <label class="form-label small text-muted mb-1">Tipo do conteúdo</label>
+                        {% if form.kind %}
+                            {{ form.kind }}
+                            {% if form.kind.errors %}
+                                <div class="text-danger small mt-1">{{ form.kind.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">
+                                Single: 1 imagem. Post: múltiplas páginas.
+                            </div>
+                        {% else %}
+                            <div class="text-muted small">—</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-12 col-lg-3 d-flex align-items-end">
+                        <div class="form-check">
+                            {{ form.ativo }}
+                            <label class="form-check-label" for="{{ form.ativo.id_for_label }}">
+                                Ativo
+                            </label>
+                        </div>
+                        {% if form.ativo.errors %}
+                            <div class="text-danger small mt-1">{{ form.ativo.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    {% if request.user.is_staff and form.cliente %}
+                        <div class="col-12 col-lg-6">
+                            <label class="form-label small text-muted mb-1">Cliente (opcional)</label>
+                            {{ form.cliente }}
+                            {% if form.cliente.errors %}
+                                <div class="text-danger small mt-1">{{ form.cliente.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">
+                                Se definido, este tipo ficará disponível apenas para este cliente.
+                                As redes exibidas abaixo serão filtradas conforme os vínculos Publer do cliente.
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {% if form.n8n_webhook_url %}
+                        <div class="col-12">
+                            <label class="form-label small text-muted mb-1">Webhook n8n (opcional)</label>
+                            {{ form.n8n_webhook_url }}
+                            {% if form.n8n_webhook_url.errors %}
+                                <div class="text-danger small mt-1">{{ form.n8n_webhook_url.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">
+                                Se vazio, o sistema usa o webhook global (fallback).
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div class="col-12 mt-2">
+                        <hr class="my-2">
+                        <div class="fw-semibold">Placid (fallback legado)</div>
+                        <div class="text-muted small">
+                            Estes campos continuam existindo como fallback quando não houver template escolhido por página.
+                            Para Single, normalmente você usa apenas o template de capa.
+                        </div>
+                    </div>
+
+                    {% if form.placid_template_capa %}
+                        <div class="col-12 col-lg-6">
+                            <label class="form-label small text-muted mb-1">Template UUID (Capa / Single)</label>
+                            {{ form.placid_template_capa }}
+                            {% if form.placid_template_capa.errors %}
+                                <div class="text-danger small mt-1">{{ form.placid_template_capa.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">
+                                UUID do template no Placid. Usado como fallback para página Capa (e Single).
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {% if form.placid_template_interno %}
+                        <div class="col-12 col-lg-6">
+                            <label class="form-label small text-muted mb-1">Template UUID (Interno)</label>
+                            {{ form.placid_template_interno }}
+                            {% if form.placid_template_interno.errors %}
+                                <div class="text-danger small mt-1">{{ form.placid_template_interno.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">
+                                UUID do template no Placid. Usado como fallback para páginas internas.
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div class="col-12 mt-2">
+                        <hr class="my-2">
+                        <div class="fw-semibold">Destino Publer (para automação de postagem)</div>
+                        <div class="text-muted small">
+                            Selecione a rede social e o formato. O formato será limitado conforme a rede escolhida.
+                        </div>
+                    </div>
+
+                    {% if has_publer_accounts and form.publer_account %}
+                        <div class="col-12 col-lg-6">
+                            <label class="form-label small text-muted mb-1">Conta (Publer)</label>
+                            {{ form.publer_account }}
+                            {% if form.publer_account.errors %}
+                                <div class="text-danger small mt-1">{{ form.publer_account.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">
+                                A lista é filtrada pelas contas vinculadas ao cliente.
+                            </div>
+
+                            {# mantém provider no POST, mas você não precisa expor ao usuário #}
+                            {% if form.publer_provider %}
+                                <div class="d-none">
+                                    {{ form.publer_provider }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div class="col-12 col-lg-6">
+                            <label class="form-label small text-muted mb-1">Rede social (Publer)</label>
+                            {{ form.publer_provider }}
+                            {% if form.publer_provider.errors %}
+                                <div class="text-danger small mt-1">{{ form.publer_provider.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">
+                                A lista é filtrada pelas redes vinculadas ao cliente (quando possível).
+                            </div>
+                            {% if publer_cliente_id %}
+                                <div class="mt-2">
+                                    <a href="{% url 'publer:cliente_config' publer_cliente_id %}" class="btn btn-outline-secondary btn-sm btn-m3">
+                                        Configurar contas no Publer
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+
+                    <div class="col-12 col-lg-6">
+                        <label class="form-label small text-muted mb-1">Formato do post</label>
+                        {{ form.publer_content_type }}
+                        {% if form.publer_content_type.errors %}
+                            <div class="text-danger small mt-1">{{ form.publer_content_type.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">
+                            Exemplos: carousel, reel, story, article.
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="d-flex justify-content-end mt-4 gap-2">
+                    <a href="{% url 'carrossel:tipo_lista' %}" class="btn btn-outline-secondary btn-m3">
+                        Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-m3 btn-m3-primary text-white">
+                        {% if is_edit %}Salvar alterações{% else %}Criar tipo{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+(function() {
+  // dict do backend
+  const providerToTypes = JSON.parse("{{ publer_supported_types_json|escapejs }}");
+  const accountToProvider = JSON.parse("{{ publer_accounts_provider_json|escapejs }}");
+  const formEl = document.querySelector("form[method='post']");
+
+  const clienteSel  = document.getElementById("id_cliente");
+  const accountSel  = document.getElementById("id_publer_account");
+  const providerSel = document.getElementById("id_publer_provider");
+  const typeSel     = document.getElementById("id_publer_content_type");
+
+  function serializeFormWithoutCliente() {
+    if (!formEl) return "";
+    const params = new URLSearchParams();
+    const fd = new FormData(formEl);
+    for (const [k, v] of fd.entries()) {
+      if (k === "csrfmiddlewaretoken" || k === "cliente") continue;
+      params.append(k, v);
+    }
+    return params.toString();
+  }
+
+  const initialSnapshot = serializeFormWithoutCliente();
+
+  // 1) Troca de cliente -> recarrega com querystring cliente_id (mantém seu padrão)
+  if (clienteSel) {
+    clienteSel.dataset.prevValue = clienteSel.value || "";
+    clienteSel.addEventListener("change", function() {
+      const changed = serializeFormWithoutCliente() !== initialSnapshot;
+      if (changed) {
+        const ok = window.confirm("Você tem alterações não salvas. Trocar o cliente vai recarregar a página. Deseja continuar?");
+        if (!ok) {
+          this.value = this.dataset.prevValue || "";
+          return;
+        }
+      }
+      const url = new URL(window.location.href);
+      if (this.value) url.searchParams.set("cliente_id", this.value);
+      else url.searchParams.delete("cliente_id");
+      window.location.href = url.toString();
+    });
+  }
+
+  if (!typeSel) return;
+
+  function getProvider() {
+    if (accountSel && accountSel.value) {
+      return (accountToProvider[accountSel.value] || "").trim();
+    }
+    if (providerSel) {
+      return (providerSel.value || "").trim();
+    }
+    return "";
+  }
+
+  function syncProviderField(provider) {
+    // Se provider existir como input/select (mesmo oculto), mantém coerente
+    if (providerSel) providerSel.value = provider || "";
+  }
+
+  function rebuildTypes() {
+    const provider = getProvider();
+    syncProviderField(provider);
+
+    const allowed = providerToTypes[provider] || [];
+    const current = typeSel.value || "";
+
+    while (typeSel.firstChild) typeSel.removeChild(typeSel.firstChild);
+
+    const opt0 = document.createElement("option");
+    opt0.value = "";
+    opt0.textContent = "— selecione —";
+    typeSel.appendChild(opt0);
+
+    for (const ct of allowed) {
+      const opt = document.createElement("option");
+      opt.value = ct;
+      opt.textContent = ct;
+      typeSel.appendChild(opt);
+    }
+
+    if (current && allowed.includes(current)) typeSel.value = current;
+    else typeSel.value = "";
+  }
+
+  if (accountSel) accountSel.addEventListener("change", rebuildTypes);
+  if (providerSel) providerSel.addEventListener("change", rebuildTypes);
+
+  // Ao carregar a página
+  rebuildTypes();
+})();
+</script>
+
+{% endblock %}

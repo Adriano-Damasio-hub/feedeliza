@@ -1,0 +1,28 @@
+<div class="fd-hero-card">
+  {% if total_paginas %}
+    Total de paginas: <strong>{{ total_paginas }}</strong>
+  {% endif %}
+  <span>
+    Post #{{ carousel_obj.id }}
+    {% if active_cliente %}
+      • {{ active_cliente }}
+    {% elif carousel_obj.cliente %}
+      • {{ carousel_obj.cliente }}
+    {% endif %}
+  </span>
+  {% if carousel_obj.user %}
+    <span>Autor: <strong>{{ carousel_obj.user }}</strong></span>
+  {% endif %}
+  {% if publer_last_publish %}
+    <span>Ultima publicacao: <strong>{{ publer_last_publish.created_at|date:"d/m/Y H:i" }}</strong></span>
+  {% endif %}
+</div>
+
+<div class="fd-hero-actions">
+  <a class="fd-hero-btn fd-hero-btn--ghost" href="{% url 'carrossel:input' %}">
+    Gerar outro
+  </a>
+  <a class="fd-hero-btn fd-hero-btn--ghost" href="{% url 'carrossel:logs' carousel_obj.id %}">
+    Ver logs
+  </a>
+</div>

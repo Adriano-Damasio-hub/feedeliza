@@ -1,0 +1,1302 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Planejamento{% endblock %}
+
+{% block extra_head %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'carrossel/dashboard.css' %}">
+{% endblock %}
+
+{% block header_title %}
+  <span class="pill">planejamento editorial</span>
+{% endblock %}
+
+{% block page_hero %}
+  {% include "layout/partials/page_hero.html" with hero_eyebrow="Feedeliza • Planejamento" hero_title="Calendario editorial" hero_description="Visao mensal de artigos e posts para garantir cadencia, equilibrio e previsibilidade de publicacao." hero_aside_template="planejamento/partials/calendar_hero_aside.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="planning-shell container-fluid px-0 pb-4 pb-lg-5 dash-root">
+  <form method="get" class="row g-3 align-items-end mb-4">
+    <div class="col-12 col-md-4 col-lg-3">
+      <label class="form-label small text-muted mb-1" for="cliente_id">Cliente</label>
+      <select class="form-select" name="cliente_id" id="cliente_id" onchange="this.form.submit()">
+        <option value="">Todos os clientes</option>
+        {% for c in clientes %}
+          <option value="{{ c.id }}" {% if selected_cliente_id == c.id %}selected{% endif %}>{{ c.nome }} (ID {{ c.id }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-4 col-lg-3">
+      <label class="form-label small text-muted mb-1" for="month">Mês</label>
+      <input class="form-control" type="month" id="month" name="month" value="{{ month_date|date:'Y-m' }}" onchange="this.form.submit()">
+    </div>
+    <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+    <input type="hidden" name="approval" value="{{ selected_approval }}">
+    <div class="col-12 col-md-4 col-lg-6 d-flex gap-2 flex-wrap justify-content-lg-end">
+      <a class="btn btn-outline-secondary" href="?month={{ prev_month|date:'Y-m' }}&date={{ selected_date|date:'Y-m-d' }}{% if selected_cliente_id %}&cliente_id={{ selected_cliente_id }}{% endif %}{% if selected_approval %}&approval={{ selected_approval }}{% endif %}">Mês anterior</a>
+      <a class="btn btn-outline-secondary" href="?month={% now 'Y-m' %}&date={{ selected_date|date:'Y-m-d' }}{% if selected_cliente_id %}&cliente_id={{ selected_cliente_id }}{% endif %}{% if selected_approval %}&approval={{ selected_approval }}{% endif %}">Mês atual</a>
+      <a class="btn btn-outline-secondary" href="?month={{ next_month|date:'Y-m' }}&date={{ selected_date|date:'Y-m-d' }}{% if selected_cliente_id %}&cliente_id={{ selected_cliente_id }}{% endif %}{% if selected_approval %}&approval={{ selected_approval }}{% endif %}">Próximo mês</a>
+    </div>
+  </form>
+
+  <div class="planning-filter-bar mb-4">
+    <div class="planning-filter-label">Filtrar status:</div>
+    <div class="planning-filter-chips">
+      {% for opt in approval_filters %}
+        <a
+          class="planning-filter-chip{% if selected_approval == opt.value or not selected_approval and not opt.value %} is-active{% endif %}"
+          href="?month={{ month_date|date:'Y-m' }}&date={{ selected_date|date:'Y-m-d' }}{% if selected_cliente_id %}&cliente_id={{ selected_cliente_id }}{% endif %}{% if opt.value %}&approval={{ opt.value }}{% endif %}"
+        >
+          {{ opt.label }} <strong>{{ opt.count }}</strong>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="row g-4 align-items-start">
+    <div class="col-12 col-xl-9">
+      <section class="planning-card">
+        <div class="planning-card-head">
+          <div class="planning-card-title-wrap">
+            <h2 class="planning-card-title mb-0">{{ month_label }}</h2>
+            <div class="planning-card-sub">Arraste os cards entre dias para remanejar a agenda.</div>
+          </div>
+          <div class="planning-legend">
+            <span class="planning-legend-item is-article">Artigo</span>
+            <span class="planning-legend-item is-post">Post</span>
+          </div>
+        </div>
+
+        <div class="calendar-grid-wrap">
+          <div class="calendar-grid">
+            <div class="calendar-head">Dom</div>
+            <div class="calendar-head">Seg</div>
+            <div class="calendar-head">Ter</div>
+            <div class="calendar-head">Qua</div>
+            <div class="calendar-head">Qui</div>
+            <div class="calendar-head">Sex</div>
+            <div class="calendar-head">Sáb</div>
+
+            {% for week in calendar_weeks %}
+              {% for day in week %}
+                <article class="calendar-cell{% if not day.in_month %} is-out{% endif %}{% if day.is_today %} is-today{% endif %}{% if day.is_selected %} is-selected{% endif %} {{ day.density_class }}" data-date="{{ day.date|date:'Y-m-d' }}">
+                  <div class="calendar-cell-head">
+                    <a class="calendar-day" href="?date={{ day.date|date:'Y-m-d' }}&month={{ month_date|date:'Y-m' }}{% if selected_cliente_id %}&cliente_id={{ selected_cliente_id }}{% endif %}{% if selected_approval %}&approval={{ selected_approval }}{% endif %}">
+                      {{ day.date|date:"j" }}
+                    </a>
+                    {% if day.items_count %}
+                      <span class="calendar-day-count">{{ day.items_count }}</span>
+                    {% endif %}
+                  </div>
+
+                  <div class="calendar-items">
+                    {% for item in day.items %}
+                      <a
+                        class="calendar-item{% if item.kind == 'post' %} is-article{% else %} is-post{% endif %}"
+                        href="{{ item.url }}"
+                        draggable="true"
+                        data-planning-id="{{ item.id }}"
+                        data-preview-title="{{ item.title|escape }}"
+                        data-preview-summary="{{ item.summary|default:''|truncatechars:520|escape }}"
+                        data-preview-kind="{{ item.kind_label }}"
+                        data-preview-time="{{ item.planned_time|default:'Sem horário' }}"
+                        data-preview-status="{{ item.approval_label }}"
+                        data-preview-cliente="{{ item.cliente|escape }}"
+                        data-preview-image="{{ item.thumb_url|default:'' }}"
+                        aria-label="{{ item.kind_label }} {{ item.title }}"
+                      >
+                        <span class="planning-upcoming-grid">
+                          {% if item.thumb_url %}
+                            <span class="planning-upcoming-thumb"><img src="{{ item.thumb_url }}" alt=""></span>
+                          {% else %}
+                            <span class="planning-upcoming-thumb is-placeholder" aria-hidden="true">{{ item.kind_label|slice:":1" }}</span>
+                          {% endif %}
+                          <span class="planning-upcoming-kind">{{ item.kind_label }}</span>
+                          {% if item.planned_time %}
+                            <span class="planning-upcoming-time">{{ item.planned_time }}</span>
+                          {% else %}
+                            <span class="planning-upcoming-time is-empty">Sem horário</span>
+                          {% endif %}
+                          <span class="planning-upcoming-status status-{{ item.approval_status|default:'pending' }}">{{ item.approval_label }}</span>
+                        </span>
+                      </a>
+                    {% endfor %}
+                  </div>
+                </article>
+              {% endfor %}
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="planning-card planning-day-focus mt-4">
+        <div class="planning-card-head">
+          <div class="planning-card-title-wrap">
+            <h2 class="planning-card-title mb-0">Agenda do dia {{ selected_date|date:"d/m/Y" }}</h2>
+            <div class="planning-card-sub">Leitura completa dos itens da data selecionada.</div>
+          </div>
+          <span class="planning-day-total">{{ selected_date_items_count }} item(ns)</span>
+        </div>
+
+        <div class="planning-day-list">
+          {% for item in selected_date_items %}
+            <a class="planning-day-item" href="{{ item.url }}">
+              {% if item.thumb_url %}
+                <span class="planning-day-thumb"><img src="{{ item.thumb_url }}" alt=""></span>
+              {% else %}
+                <span class="planning-day-thumb is-placeholder">{{ item.kind_label|slice:":1" }}</span>
+              {% endif %}
+              <span class="planning-day-content">
+                <span class="planning-day-meta">
+                  <span class="planning-day-pill">{{ item.kind_label }}</span>
+                  <span class="planning-day-time">{% if item.planned_time %}{{ item.planned_time }}{% else %}Sem horário{% endif %}</span>
+                  <span class="planning-day-status status-{{ item.approval_status|default:'pending' }}">{{ item.approval_label }}</span>
+                </span>
+                <span class="planning-day-title">{{ item.title }}</span>
+                {% if item.summary %}
+                  <span class="planning-day-summary">{{ item.summary }}</span>
+                {% endif %}
+              </span>
+            </a>
+          {% empty %}
+            <div class="planning-empty">Nenhum item planejado para este dia.</div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <aside class="col-12 col-xl-3">
+      <section class="planning-card planning-side-card">
+        <h2 class="planning-side-title">Saúde editorial</h2>
+        <div class="planning-side-grid two">
+          <div>
+            <div class="planning-side-label">Artigos</div>
+            <div class="planning-side-value">{{ editorial_summary.articles_count }}</div>
+          </div>
+          <div>
+            <div class="planning-side-label">Posts</div>
+            <div class="planning-side-value">{{ editorial_summary.posts_count }}</div>
+          </div>
+        </div>
+        <div class="planning-side-label mt-3">Cobertura do mês</div>
+        <div class="planning-progress" role="img" aria-label="{{ editorial_summary.occupied_pct }}% dos dias do mês com conteúdo">
+          <span style="width: {{ editorial_summary.occupied_pct }}%"></span>
+        </div>
+        <div class="planning-side-sub mt-2">{{ editorial_summary.month_days_with_items }} de {{ editorial_summary.month_days_total }} dias com conteúdo ({{ editorial_summary.occupied_pct }}%).</div>
+
+        <div class="planning-side-grid four mt-3">
+          <div>
+            <div class="planning-side-label">Aprovados</div>
+            <div class="planning-side-metric is-approved">{{ editorial_summary.approved_count }}</div>
+          </div>
+          <div>
+            <div class="planning-side-label">Pendentes</div>
+            <div class="planning-side-metric is-pending">{{ editorial_summary.pending_count }}</div>
+          </div>
+          <div>
+            <div class="planning-side-label">Rejeitados</div>
+            <div class="planning-side-metric is-rejected">{{ editorial_summary.rejected_count }}</div>
+          </div>
+          <div>
+            <div class="planning-side-label">Refazer</div>
+            <div class="planning-side-metric is-redo">{{ editorial_summary.redo_count }}</div>
+          </div>
+        </div>
+
+        <div class="planning-side-sub mt-3">Maior carga diária: <strong>{{ editorial_summary.max_items_in_day }}</strong> item(ns).</div>
+        {% if editorial_summary.without_date_count %}
+          <div class="planning-side-alert mt-2">{{ editorial_summary.without_date_count }} item(ns) sem data definida.</div>
+        {% endif %}
+      </section>
+
+      <section class="planning-card planning-side-card mt-4">
+        <h2 class="planning-side-title">Próximos agendamentos</h2>
+        <div class="planning-upcoming-list">
+          {% for item in upcoming_items %}
+            <a class="planning-upcoming-item" href="{{ item.url }}">
+              <span class="planning-upcoming-grid">
+                {% if item.thumb_url %}
+                  <span class="planning-upcoming-thumb"><img src="{{ item.thumb_url }}" alt=""></span>
+                {% else %}
+                  <span class="planning-upcoming-thumb is-placeholder">{{ item.kind_label|slice:":1" }}</span>
+                {% endif %}
+                <span class="planning-upcoming-kind">{{ item.kind_label }}</span>
+                <span class="planning-upcoming-time">{{ item.planned_date|date:"d/m" }} • {% if item.planned_time %}{{ item.planned_time }}{% else %}Sem horário{% endif %}</span>
+                <span class="planning-upcoming-status status-{{ item.approval_status|default:'pending' }}">{{ item.approval_label }}</span>
+              </span>
+              <span class="planning-upcoming-title">{{ item.title|truncatechars:108 }}</span>
+              {% if item.summary %}
+                <span class="planning-upcoming-summary">{{ item.summary|truncatechars:180 }}</span>
+              {% endif %}
+              <span class="planning-upcoming-client">{{ item.cliente|truncatechars:28 }}</span>
+            </a>
+          {% empty %}
+            <div class="planning-empty">Sem próximos itens no período selecionado.</div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="planning-card planning-side-card mt-4">
+        <h2 class="planning-side-title">Boas práticas</h2>
+        <ul class="planning-tips mb-0">
+          <li>Distribua o volume da semana para evitar picos em um único dia.</li>
+          <li>Combine artigos e posts para manter topo e meio de funil ativos.</li>
+          <li>Use o hover dos cards para revisar título e resumo antes de abrir o item.</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<style>
+  .planning-shell{
+    --pl-accent: #2c8a72;
+    --pl-accent-soft: rgba(44, 138, 114, .12);
+    --pl-blue: #1f6fb6;
+    --pl-text: #0d1529;
+    --pl-muted: rgba(13, 21, 41, .64);
+  }
+  .planning-hero{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid rgba(13, 21, 41, .08);
+    background: linear-gradient(125deg, rgba(44,138,114,.14), rgba(31,111,182,.08) 52%, rgba(255,255,255,.96));
+  }
+  .planning-hero-sub{
+    color: var(--pl-muted);
+    max-width: 760px;
+    font-size: 14px;
+  }
+  .planning-hero-meta{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .planning-hero-meta span{
+    font-size: 12px;
+    padding: 4px 8px;
+    border: 1px solid rgba(13, 21, 41, .1);
+    background: rgba(255,255,255,.84);
+    color: var(--pl-text);
+  }
+  .planning-filter-bar{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .planning-filter-label{
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(13, 21, 41, .72);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .planning-filter-chips{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .planning-filter-chip{
+    text-decoration: none;
+    font-size: 12px;
+    border: 1px solid rgba(13, 21, 41, .18);
+    background: #fff;
+    color: var(--pl-text);
+    padding: 5px 10px;
+    transition: all .16s ease;
+  }
+  .planning-filter-chip strong{
+    font-weight: 700;
+  }
+  .planning-filter-chip:hover{
+    border-color: rgba(13, 21, 41, .34);
+    background: rgba(13, 21, 41, .05);
+  }
+  .planning-filter-chip.is-active{
+    border-color: rgba(31, 111, 182, .5);
+    background: rgba(31, 111, 182, .12);
+    color: #0a3f6f;
+  }
+
+  .planning-card{
+    border: 1px solid rgba(13, 21, 41, .1);
+    background: #fff;
+  }
+  .planning-card-head{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(13, 21, 41, .08);
+    background: linear-gradient(180deg, rgba(248, 250, 252, .92), rgba(255,255,255,1));
+  }
+  .planning-card-title{
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .planning-card-sub{
+    font-size: 12px;
+    color: var(--pl-muted);
+  }
+  .planning-legend{
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .planning-legend-item{
+    font-size: 11px;
+    padding: 3px 8px;
+    border: 1px solid rgba(13, 21, 41, .18);
+    background: #f8fafc;
+  }
+  .planning-legend-item.is-article{
+    border-color: rgba(31, 111, 182, .35);
+    background: rgba(31, 111, 182, .12);
+  }
+  .planning-legend-item.is-post{
+    border-color: rgba(44, 138, 114, .35);
+    background: rgba(44, 138, 114, .12);
+  }
+
+  .calendar-grid-wrap{
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 4px;
+    scrollbar-gutter: stable both-edges;
+  }
+  .calendar-grid-wrap::-webkit-scrollbar{
+    height: 10px;
+  }
+  .calendar-grid-wrap::-webkit-scrollbar-track{
+    background: rgba(13, 21, 41, .08);
+  }
+  .calendar-grid-wrap::-webkit-scrollbar-thumb{
+    background: rgba(13, 21, 41, .26);
+    border-radius: 999px;
+  }
+  .calendar-grid{
+    min-width: 1260px;
+    width: max-content;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(180px, 1fr));
+    border-top: 1px solid rgba(13, 21, 41, .08);
+    border-left: 1px solid rgba(13, 21, 41, .08);
+  }
+  .calendar-head{
+    padding: 10px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    background: rgba(13, 21, 41, .04);
+    border-right: 1px solid rgba(13, 21, 41, .08);
+    border-bottom: 1px solid rgba(13, 21, 41, .08);
+    text-align: center;
+  }
+  .calendar-cell{
+    min-height: 170px;
+    padding: 8px;
+    border-right: 1px solid rgba(13, 21, 41, .08);
+    border-bottom: 1px solid rgba(13, 21, 41, .08);
+    background: #fff;
+    border-top: 2px solid transparent;
+    transition: background .2s ease, border-color .2s ease;
+  }
+  .calendar-cell.is-light{
+    border-top-color: rgba(44, 138, 114, .28);
+  }
+  .calendar-cell.is-medium{
+    border-top-color: rgba(44, 138, 114, .52);
+  }
+  .calendar-cell.is-busy{
+    border-top-color: rgba(44, 138, 114, .9);
+    background: rgba(44, 138, 114, .05);
+  }
+  .calendar-cell.is-out{
+    background: rgba(248, 250, 252, .72);
+    color: rgba(15, 23, 42, .42);
+  }
+  .calendar-cell.is-selected{
+    background: rgba(31, 111, 182, .08);
+  }
+  .calendar-cell.is-today{
+    box-shadow: inset 0 0 0 2px rgba(31, 111, 182, .52);
+  }
+  .calendar-cell.drag-over{
+    background: rgba(44, 138, 114, .14);
+  }
+  .calendar-cell.is-moved-target{
+    animation: planningCellPulseTarget .9s ease;
+  }
+  .calendar-cell.is-moved-source{
+    animation: planningCellPulseSource .8s ease;
+  }
+  @keyframes planningCellPulseTarget{
+    0%{ box-shadow: inset 0 0 0 2px rgba(44, 138, 114, .8); }
+    100%{ box-shadow: inset 0 0 0 0 rgba(44, 138, 114, 0); }
+  }
+  @keyframes planningCellPulseSource{
+    0%{ box-shadow: inset 0 0 0 2px rgba(31, 111, 182, .75); }
+    100%{ box-shadow: inset 0 0 0 0 rgba(31, 111, 182, 0); }
+  }
+
+  .calendar-cell-head{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .calendar-day{
+    font-weight: 700;
+    text-decoration: none;
+    color: inherit;
+  }
+  .calendar-day-count{
+    font-size: 10px;
+    font-weight: 700;
+    border: 1px solid rgba(13, 21, 41, .2);
+    background: rgba(13, 21, 41, .05);
+    padding: 2px 7px;
+  }
+
+  .calendar-items{
+    display: grid;
+    gap: 6px;
+  }
+  .calendar-item{
+    text-decoration: none;
+    color: var(--pl-text);
+    border: 1px solid rgba(13, 21, 41, .1);
+    background: #fff;
+    padding: 6px;
+    transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .calendar-item:hover,
+  .calendar-item:focus-visible{
+    transform: translateY(-1px);
+    border-color: rgba(13, 21, 41, .22);
+    box-shadow: 0 10px 20px rgba(13, 21, 41, .08);
+    outline: none;
+  }
+  .calendar-item.is-article{
+    border-left: 3px solid rgba(31, 111, 182, .85);
+  }
+  .calendar-item.is-post{
+    border-left: 3px solid rgba(44, 138, 114, .85);
+  }
+  .calendar-item.is-dragging{
+    opacity: .55;
+  }
+  .calendar-item.is-drop-flash{
+    animation: planningItemDrop .55s ease;
+  }
+  .calendar-item .planning-upcoming-grid{
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    column-gap: 6px;
+    row-gap: 4px;
+    align-items: center;
+  }
+  .calendar-item .planning-upcoming-thumb{
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+  .calendar-item .planning-upcoming-kind{
+    font-size: 10px;
+    line-height: 1.1;
+    letter-spacing: .04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .calendar-item .planning-upcoming-time{
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .calendar-item .planning-upcoming-status{
+    font-size: 10px;
+    line-height: 1.1;
+    width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @keyframes planningItemDrop{
+    0%{
+      transform: scale(.97);
+      box-shadow: 0 0 0 rgba(44, 138, 114, 0);
+    }
+    45%{
+      transform: scale(1.02);
+      box-shadow: 0 0 0 2px rgba(44, 138, 114, .45);
+    }
+    100%{
+      transform: scale(1);
+      box-shadow: 0 0 0 rgba(44, 138, 114, 0);
+    }
+  }
+
+  .planning-day-focus .planning-card-head{
+    background: linear-gradient(180deg, rgba(31, 111, 182, .1), rgba(255,255,255,1));
+  }
+  .planning-day-total{
+    font-size: 12px;
+    border: 1px solid rgba(13, 21, 41, .18);
+    padding: 3px 8px;
+  }
+  .planning-day-list{
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+  }
+  .planning-day-item{
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid rgba(13, 21, 41, .1);
+    background: #fff;
+    padding: 10px;
+    transition: background .2s ease;
+  }
+  .planning-day-item:hover{
+    background: rgba(31, 111, 182, .04);
+  }
+  .planning-day-thumb{
+    width: 56px;
+    height: 56px;
+    flex: 0 0 56px;
+    border: 1px solid rgba(13, 21, 41, .14);
+    overflow: hidden;
+    background: #f8fafc;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: rgba(13, 21, 41, .55);
+  }
+  .planning-day-thumb img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .planning-day-content{
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .planning-day-meta{
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11px;
+    color: rgba(13, 21, 41, .7);
+  }
+  .planning-day-pill{
+    border: 1px solid rgba(13, 21, 41, .18);
+    background: rgba(13, 21, 41, .05);
+    padding: 2px 7px;
+    color: #0d1529;
+  }
+  .planning-day-time{
+    font-weight: 700;
+    color: #0d1529;
+  }
+  .planning-day-status{
+    border: 1px solid rgba(13, 21, 41, .18);
+    padding: 2px 6px;
+  }
+  .planning-day-status.status-approved{
+    background: rgba(34, 197, 94, .16);
+    border-color: rgba(34, 197, 94, .36);
+  }
+  .planning-day-status.status-pending{
+    background: rgba(99, 102, 241, .15);
+    border-color: rgba(99, 102, 241, .35);
+  }
+  .planning-day-status.status-rejected{
+    background: rgba(239, 68, 68, .16);
+    border-color: rgba(239, 68, 68, .36);
+  }
+  .planning-day-status.status-redo{
+    background: rgba(249, 115, 22, .16);
+    border-color: rgba(249, 115, 22, .36);
+  }
+  .planning-day-title{
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .planning-day-summary{
+    color: rgba(13, 21, 41, .72);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .planning-side-card{
+    padding: 14px;
+  }
+  .planning-side-title{
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 10px;
+  }
+  .planning-side-grid{
+    display: grid;
+    gap: 8px;
+  }
+  .planning-side-grid.two{
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .planning-side-grid.four{
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+  .planning-side-label{
+    font-size: 11px;
+    color: rgba(13, 21, 41, .66);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  .planning-side-value{
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .planning-side-metric{
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .planning-side-metric.is-approved{ color: #148548; }
+  .planning-side-metric.is-pending{ color: #4f46e5; }
+  .planning-side-metric.is-rejected{ color: #c62828; }
+  .planning-side-metric.is-redo{ color: #d97706; }
+  .planning-side-sub{
+    font-size: 12px;
+    color: rgba(13, 21, 41, .72);
+  }
+  .planning-side-alert{
+    font-size: 12px;
+    border: 1px solid rgba(217, 119, 6, .35);
+    background: rgba(217, 119, 6, .1);
+    color: #7c2d12;
+    padding: 6px 8px;
+  }
+
+  .planning-progress{
+    width: 100%;
+    height: 10px;
+    border: 1px solid rgba(13, 21, 41, .14);
+    background: rgba(13, 21, 41, .06);
+    overflow: hidden;
+  }
+  .planning-progress > span{
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #2c8a72, #1f6fb6);
+  }
+
+  .planning-upcoming-list{
+    display: grid;
+    gap: 8px;
+  }
+  .planning-upcoming-item{
+    border: 1px solid rgba(13, 21, 41, .1);
+    background: #fff;
+    text-decoration: none;
+    color: inherit;
+    padding: 9px;
+    display: grid;
+    gap: 4px;
+  }
+  .planning-upcoming-item:hover{
+    background: rgba(44, 138, 114, .06);
+  }
+  .planning-upcoming-grid{
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    column-gap: 8px;
+    row-gap: 5px;
+    align-items: center;
+  }
+  .planning-upcoming-thumb{
+    grid-row: 1 / 3;
+    grid-column: 1 / 2;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    border: 1px solid rgba(13, 21, 41, .14);
+    overflow: hidden;
+    background: #f8fafc;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: rgba(13, 21, 41, .55);
+  }
+  .planning-upcoming-thumb img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .planning-upcoming-kind{
+    grid-column: 2 / 3;
+    grid-row: 1 / 2;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: rgba(13, 21, 41, .74);
+  }
+  .planning-upcoming-time{
+    grid-column: 3 / 4;
+    grid-row: 1 / 2;
+    font-size: 11px;
+    color: rgba(13, 21, 41, .66);
+    white-space: nowrap;
+    justify-self: end;
+  }
+  .planning-upcoming-time.is-empty{
+    color: rgba(13, 21, 41, .48);
+    font-weight: 600;
+  }
+  .planning-upcoming-status{
+    grid-column: 2 / 4;
+    grid-row: 2 / 3;
+    font-size: 11px;
+    border: 1px solid rgba(13, 21, 41, .2);
+    padding: 2px 6px;
+    color: #0d1529;
+    background: rgba(148, 163, 184, .15);
+    text-align: center;
+  }
+  .planning-upcoming-title{
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-top: 2px;
+  }
+  .planning-upcoming-summary{
+    font-size: 11px;
+    line-height: 1.35;
+    color: rgba(13, 21, 41, .74);
+    margin-top: 1px;
+  }
+  .planning-upcoming-client{
+    font-size: 11px;
+    color: rgba(13, 21, 41, .68);
+    border: 1px solid rgba(13, 21, 41, .16);
+    background: rgba(13, 21, 41, .04);
+    padding: 2px 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    margin-top: 1px;
+  }
+  .planning-upcoming-status.status-approved{
+    background: rgba(34, 197, 94, .16);
+    border-color: rgba(34, 197, 94, .35);
+  }
+  .planning-upcoming-status.status-pending{
+    background: rgba(99, 102, 241, .16);
+    border-color: rgba(99, 102, 241, .35);
+  }
+  .planning-upcoming-status.status-rejected{
+    background: rgba(239, 68, 68, .16);
+    border-color: rgba(239, 68, 68, .35);
+  }
+  .planning-upcoming-status.status-redo{
+    background: rgba(249, 115, 22, .16);
+    border-color: rgba(249, 115, 22, .35);
+  }
+
+  .planning-tips{
+    display: grid;
+    gap: 8px;
+    padding-left: 18px;
+    color: rgba(13, 21, 41, .76);
+    font-size: 13px;
+  }
+
+  .planning-empty{
+    border: 1px dashed rgba(13, 21, 41, .2);
+    background: rgba(248, 250, 252, .9);
+    color: rgba(13, 21, 41, .64);
+    padding: 12px;
+    font-size: 13px;
+  }
+
+  .calendar-hover-preview{
+    position: fixed;
+    z-index: 1080;
+    width: min(380px, calc(100vw - 24px));
+    border: 1px solid rgba(12, 20, 39, .25);
+    background: #0d1529;
+    color: #f8fafc;
+    display: none;
+    box-shadow: 0 24px 45px rgba(10, 16, 31, .42);
+    overflow: hidden;
+  }
+  .calendar-hover-media{
+    width: 100%;
+    height: 148px;
+    background: rgba(255,255,255,.06);
+    border-bottom: 1px solid rgba(255,255,255,.12);
+    display: none;
+  }
+  .calendar-hover-media img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .calendar-hover-body{
+    padding: 12px;
+  }
+  .calendar-hover-top,
+  .calendar-hover-foot{
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: rgba(226, 232, 240, .84);
+  }
+  .calendar-hover-title{
+    margin-top: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .calendar-hover-summary{
+    margin-top: 7px;
+    font-size: 13px;
+    line-height: 1.42;
+    color: rgba(241, 245, 249, .95);
+    white-space: normal;
+  }
+  .calendar-hover-foot{
+    margin-top: 10px;
+    border-top: 1px solid rgba(255,255,255,.12);
+    padding-top: 7px;
+  }
+
+  .planning-toast-stack{
+    position: fixed;
+    right: 14px;
+    top: 14px;
+    z-index: 1200;
+    display: grid;
+    gap: 8px;
+    max-width: min(360px, calc(100vw - 24px));
+  }
+  .planning-toast{
+    border: 1px solid rgba(13, 21, 41, .2);
+    background: #fff;
+    color: #0d1529;
+    padding: 10px 12px;
+    box-shadow: 0 12px 24px rgba(13, 21, 41, .14);
+    display: grid;
+    gap: 3px;
+    animation: planningToastIn .2s ease;
+  }
+  .planning-toast-title{
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  .planning-toast-message{
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .planning-toast.is-success{
+    border-color: rgba(34, 197, 94, .45);
+    background: rgba(240, 253, 244, .98);
+  }
+  .planning-toast.is-error{
+    border-color: rgba(239, 68, 68, .45);
+    background: rgba(254, 242, 242, .98);
+  }
+  .planning-toast.is-info{
+    border-color: rgba(31, 111, 182, .45);
+    background: rgba(239, 246, 255, .98);
+  }
+  @keyframes planningToastIn{
+    from{
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to{
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 1200px){
+    .planning-hero{
+      flex-direction: column;
+    }
+    .planning-hero-meta{
+      justify-content: flex-start;
+    }
+  }
+  @media (max-width: 992px){
+    .planning-day-thumb{
+      width: 50px;
+      height: 50px;
+      flex-basis: 50px;
+    }
+    .planning-day-title{
+      font-size: 13px;
+    }
+    .planning-day-summary{
+      font-size: 12px;
+    }
+  }
+</style>
+
+<script>
+  (function() {
+    const moveUrl = "{% url 'planejamento:move' %}";
+    const items = Array.from(document.querySelectorAll(".calendar-item"));
+    const cells = Array.from(document.querySelectorAll(".calendar-cell"));
+    const gridWrap = document.querySelector(".calendar-grid-wrap");
+    let draggedFromCell = null;
+    const toastStack = document.createElement("div");
+    toastStack.className = "planning-toast-stack";
+    document.body.appendChild(toastStack);
+
+    const CALENDAR_SCROLL_MODE_KEY = "feedeliza:planning:calendar:scroll-mode";
+    const CALENDAR_SCROLL_MODE_CENTER = "center-weekdays";
+
+    function getBusinessDaysCenterLeft() {
+      if (!gridWrap || gridWrap.scrollWidth <= gridWrap.clientWidth) return null;
+      const heads = Array.from(gridWrap.querySelectorAll(".calendar-head"));
+      if (heads.length !== 7) return null;
+      const monday = heads[1];
+      const friday = heads[5];
+      const weekdaysCenter = (monday.offsetLeft + friday.offsetLeft + friday.offsetWidth) / 2;
+      const maxScroll = Math.max(0, gridWrap.scrollWidth - gridWrap.clientWidth);
+      return Math.max(0, Math.min(weekdaysCenter - (gridWrap.clientWidth / 2), maxScroll));
+    }
+
+    function centerBusinessDays({ persist = true } = {}) {
+      const targetLeft = getBusinessDaysCenterLeft();
+      if (targetLeft === null) return;
+      gridWrap.scrollLeft = targetLeft;
+      if (!persist) return;
+      try {
+        window.localStorage.setItem(CALENDAR_SCROLL_MODE_KEY, CALENDAR_SCROLL_MODE_CENTER);
+      } catch (_err) {
+        // storage pode estar indisponível em alguns contextos.
+      }
+    }
+
+    function restoreCenteredBusinessDays() {
+      let mode = CALENDAR_SCROLL_MODE_CENTER;
+      try {
+        mode = window.localStorage.getItem(CALENDAR_SCROLL_MODE_KEY) || CALENDAR_SCROLL_MODE_CENTER;
+      } catch (_err) {
+        mode = CALENDAR_SCROLL_MODE_CENTER;
+      }
+      if (mode === CALENDAR_SCROLL_MODE_CENTER) {
+        centerBusinessDays({ persist: false });
+      }
+    }
+
+    let resizeTimer = null;
+    function centerBusinessDaysWithDelay() {
+      if (resizeTimer) {
+        window.clearTimeout(resizeTimer);
+      }
+      resizeTimer = window.setTimeout(() => centerBusinessDays({ persist: false }), 90);
+    }
+
+    window.requestAnimationFrame(() => {
+      restoreCenteredBusinessDays();
+      window.setTimeout(() => centerBusinessDays({ persist: false }), 120);
+    });
+    window.addEventListener("load", () => centerBusinessDays({ persist: false }));
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => centerBusinessDays({ persist: false })).catch(() => {});
+    }
+    window.addEventListener("resize", centerBusinessDaysWithDelay);
+
+    function getCookie(name) {
+      const value = `; ${document.cookie}`;
+      const parts = value.split(`; ${name}=`);
+      if (parts.length === 2) return parts.pop().split(";").shift();
+      return "";
+    }
+
+    function formatDateBr(isoDate) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate || "");
+      if (!match) return isoDate || "";
+      return `${match[3]}/${match[2]}/${match[1]}`;
+    }
+
+    function showToast(message, type) {
+      const tone = ["success", "error", "info"].includes(type) ? type : "info";
+      const titleMap = {
+        success: "Sucesso",
+        error: "Erro",
+        info: "Informação",
+      };
+      const toast = document.createElement("div");
+      toast.className = `planning-toast is-${tone}`;
+      toast.innerHTML = [
+        `<div class="planning-toast-title">${titleMap[tone]}</div>`,
+        `<div class="planning-toast-message">${message}</div>`,
+      ].join("");
+      toastStack.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(-4px)";
+      }, 2600);
+      setTimeout(() => {
+        toast.remove();
+      }, 2900);
+    }
+
+    function ensureDayCount(cell) {
+      if (!cell) return;
+      const total = cell.querySelectorAll(".calendar-item").length;
+      const head = cell.querySelector(".calendar-cell-head");
+      if (!head) return;
+
+      let badge = cell.querySelector(".calendar-day-count");
+      if (!total) {
+        if (badge) badge.remove();
+        return;
+      }
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "calendar-day-count";
+        head.appendChild(badge);
+      }
+      badge.textContent = String(total);
+    }
+
+    function refreshDensity(cell) {
+      if (!cell) return;
+      const count = cell.querySelectorAll(".calendar-item").length;
+      cell.classList.remove("is-empty", "is-light", "is-medium", "is-busy");
+      if (count <= 0) {
+        cell.classList.add("is-empty");
+      } else if (count === 1) {
+        cell.classList.add("is-light");
+      } else if (count <= 3) {
+        cell.classList.add("is-medium");
+      } else {
+        cell.classList.add("is-busy");
+      }
+    }
+
+    function markDayMoved(cell, cls) {
+      if (!cell || !cls) return;
+      cell.classList.remove(cls);
+      // force reflow para reaplicar animação
+      void cell.offsetWidth;
+      cell.classList.add(cls);
+      setTimeout(() => cell.classList.remove(cls), 900);
+    }
+
+    items.forEach((item) => {
+      item.addEventListener("dragstart", (e) => {
+        draggedFromCell = item.closest(".calendar-cell");
+        item.classList.add("is-dragging");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", item.dataset.planningId || "");
+      });
+      item.addEventListener("dragend", () => {
+        item.classList.remove("is-dragging");
+        draggedFromCell = null;
+      });
+    });
+
+    cells.forEach((cell) => {
+      cell.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        cell.classList.add("drag-over");
+      });
+      cell.addEventListener("dragleave", () => {
+        cell.classList.remove("drag-over");
+      });
+      cell.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        cell.classList.remove("drag-over");
+
+        const planningId = e.dataTransfer.getData("text/plain");
+        const plannedDate = cell.dataset.date;
+        if (!planningId || !plannedDate) return;
+
+        const body = new URLSearchParams({
+          planning_id: planningId,
+          planned_date: plannedDate,
+        });
+
+        let resp;
+        try {
+          resp = await fetch(moveUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded",
+              "X-CSRFToken": getCookie("csrftoken"),
+            },
+            body,
+          });
+        } catch (_err) {
+          showToast("Falha de conexão ao remanejar o item.", "error");
+          return;
+        }
+
+        let payload = {};
+        try {
+          payload = await resp.json();
+        } catch (_err) {
+          payload = {};
+        }
+
+        if (!resp.ok) {
+          showToast(payload.error || "Não foi possível remanejar este item.", "error");
+          return;
+        }
+
+        const item = document.querySelector(`[data-planning-id="${planningId}"]`);
+        if (!item) return;
+
+        const targetList = cell.querySelector(".calendar-items");
+        if (!targetList) return;
+
+        targetList.appendChild(item);
+        ensureDayCount(draggedFromCell);
+        ensureDayCount(cell);
+        refreshDensity(draggedFromCell);
+        refreshDensity(cell);
+        markDayMoved(cell, "is-moved-target");
+        if (draggedFromCell && draggedFromCell !== cell) {
+          markDayMoved(draggedFromCell, "is-moved-source");
+        }
+
+        item.classList.remove("is-drop-flash");
+        void item.offsetWidth;
+        item.classList.add("is-drop-flash");
+        setTimeout(() => item.classList.remove("is-drop-flash"), 650);
+
+        showToast(`Item remanejado para ${formatDateBr(plannedDate)}.`, "success");
+      });
+    });
+
+    const preview = document.createElement("aside");
+    preview.className = "calendar-hover-preview";
+    preview.setAttribute("aria-hidden", "true");
+    preview.innerHTML = [
+      '<div class="calendar-hover-media"><img alt=""></div>',
+      '<div class="calendar-hover-body">',
+      '  <div class="calendar-hover-top"><span data-k="kind"></span><span data-k="time"></span></div>',
+      '  <div class="calendar-hover-title" data-k="title"></div>',
+      '  <div class="calendar-hover-summary" data-k="summary"></div>',
+      '  <div class="calendar-hover-foot"><span data-k="cliente"></span><span data-k="status"></span></div>',
+      '</div>'
+    ].join("");
+    document.body.appendChild(preview);
+
+    const previewMedia = preview.querySelector(".calendar-hover-media");
+    const previewImg = preview.querySelector(".calendar-hover-media img");
+    const previewTitle = preview.querySelector('[data-k="title"]');
+    const previewSummary = preview.querySelector('[data-k="summary"]');
+    const previewKind = preview.querySelector('[data-k="kind"]');
+    const previewTime = preview.querySelector('[data-k="time"]');
+    const previewCliente = preview.querySelector('[data-k="cliente"]');
+    const previewStatus = preview.querySelector('[data-k="status"]');
+
+    function setPreviewFromItem(item) {
+      previewTitle.textContent = item.dataset.previewTitle || "";
+      const summary = item.dataset.previewSummary || "";
+      previewSummary.textContent = summary;
+      previewSummary.style.display = summary ? "block" : "none";
+      previewKind.textContent = item.dataset.previewKind || "";
+      previewTime.textContent = item.dataset.previewTime || "Sem horário";
+      previewCliente.textContent = item.dataset.previewCliente || "";
+      previewStatus.textContent = item.dataset.previewStatus || "";
+
+      const image = (item.dataset.previewImage || "").trim();
+      if (image) {
+        previewImg.src = image;
+        previewMedia.style.display = "block";
+      } else {
+        previewImg.removeAttribute("src");
+        previewMedia.style.display = "none";
+      }
+    }
+
+    function movePreview(event) {
+      if (preview.style.display !== "block") return;
+      const offset = 16;
+      let x = 16;
+      let y = 16;
+
+      if (typeof event.clientX === "number" && typeof event.clientY === "number") {
+        x = event.clientX + offset;
+        y = event.clientY + offset;
+      }
+
+      const maxX = window.innerWidth - preview.offsetWidth - 12;
+      const maxY = window.innerHeight - preview.offsetHeight - 12;
+      preview.style.left = `${Math.max(12, Math.min(x, maxX))}px`;
+      preview.style.top = `${Math.max(12, Math.min(y, maxY))}px`;
+    }
+
+    function showPreview(event) {
+      const item = event.currentTarget;
+      if (!item) return;
+      setPreviewFromItem(item);
+      preview.style.display = "block";
+      preview.setAttribute("aria-hidden", "false");
+
+      if (event.type === "focus") {
+        const rect = item.getBoundingClientRect();
+        movePreview({
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top,
+        });
+      } else {
+        movePreview(event);
+      }
+    }
+
+    function hidePreview() {
+      preview.style.display = "none";
+      preview.setAttribute("aria-hidden", "true");
+    }
+
+    items.forEach((item) => {
+      item.addEventListener("mouseenter", showPreview);
+      item.addEventListener("mousemove", movePreview);
+      item.addEventListener("mouseleave", hidePreview);
+      item.addEventListener("focus", showPreview);
+      item.addEventListener("blur", hidePreview);
+    });
+
+    window.addEventListener("scroll", hidePreview, true);
+    window.addEventListener("resize", hidePreview);
+  })();
+</script>
+{% endblock %}

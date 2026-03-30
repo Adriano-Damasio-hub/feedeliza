@@ -1,0 +1,796 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+{% block extra_head %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'carrossel/dashboard.css' %}">
+{% endblock %}
+
+{% block header_title %}
+  <span class="pill">dashboard</span>
+{% endblock %}
+
+{% block page_hero %}
+  {% if single_cliente %}
+    {% include "layout/partials/page_hero.html" with hero_eyebrow="Cliente ativo" hero_title=single_cliente.cliente.nome hero_description="Painel dedicado para acompanhar a producao e aprovacoes deste cliente." hero_aside_template="carrossel/partials/home_hero_aside.html" %}
+  {% else %}
+    {% include "layout/partials/page_hero.html" with hero_eyebrow="Feedeliza • Analytics" hero_title="Visao estrategica por cliente" hero_description="Painel inspirado em dashboards profissionais. Clique nos indicadores para abrir listas ja filtradas." hero_aside_template="carrossel/partials/home_hero_aside.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 pb-4 pb-lg-5 dash-root">
+  <div class="dash-filter">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-12 col-md-4">
+        <label class="dash-label" for="cliente_id">Cliente</label>
+        <select class="dash-select" name="cliente_id" id="cliente_id" onchange="this.form.submit()">
+          <option value="">Todos os clientes</option>
+          {% for c in clientes %}
+            <option value="{{ c.id }}" {% if selected_cliente_id == c.id %}selected{% endif %}>
+              {{ c.nome }} (ID {{ c.id }})
+            </option>
+          {% endfor %}
+        </select>
+        <div class="dash-hint">Escolha um cliente para focar os indicadores.</div>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="dash-label" for="period">Janela recente</label>
+        <select class="dash-select" name="period" id="period" onchange="this.form.submit()">
+          <option value="7" {% if period_days == 7 %}selected{% endif %}>Últimos 7 dias</option>
+          <option value="30" {% if period_days == 30 %}selected{% endif %}>Últimos 30 dias</option>
+          <option value="90" {% if period_days == 90 %}selected{% endif %}>Últimos 90 dias</option>
+        </select>
+        <div class="dash-hint">Ajuste o período de comparação.</div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="dash-tip">
+          <i class="bi bi-stars"></i>
+          Os cards trazem datas de atividade e publicação para cada cliente.
+        </div>
+      </div>
+    </form>
+  </div>
+
+  {% if single_cliente %}
+    <section class="dash-single">
+      <div class="dash-single-header">
+        <div>
+          <div class="dash-single-title">Resumo completo do cliente</div>
+          <div class="dash-single-sub">Visão detalhada de artigos, posts e aprovações.</div>
+        </div>
+        <div class="dash-single-actions">
+          <a class="dash-btn dash-btn-ghost" href="{% url 'wordpress:post_list' %}?cliente_id={{ single_cliente.cliente.id }}">Artigos do cliente</a>
+          <a class="dash-btn dash-btn-ghost" href="{% url 'carrossel:lista' %}?cliente_id={{ single_cliente.cliente.id }}">Posts do cliente</a>
+        </div>
+      </div>
+
+      <div class="dash-single-grid">
+        <div class="dash-single-panel">
+          <div class="dash-panel-title">Artigos — Status & Aprovações</div>
+          <div class="dash-metrics">
+            <a class="dash-metric is-draft" href="{% url 'wordpress:post_list' %}?cliente_id={{ single_cliente.cliente.id }}&status=draft">
+              <span>Rascunhos</span>
+              <strong>{{ single_cliente.posts.draft }}</strong>
+            </a>
+            <a class="dash-metric is-publish" href="{% url 'wordpress:post_list' %}?cliente_id={{ single_cliente.cliente.id }}&status=publish">
+              <span>Publicados</span>
+              <strong>{{ single_cliente.posts.published }}</strong>
+            </a>
+            <a class="dash-metric is-total" href="{% url 'wordpress:post_list' %}?cliente_id={{ single_cliente.cliente.id }}">
+              <span>Total</span>
+              <strong>{{ single_cliente.posts.total }}</strong>
+            </a>
+          </div>
+          <div class="dash-metrics dash-metrics-compact">
+            <a class="dash-metric is-approved" href="{% url 'wordpress:post_list' %}?cliente_id={{ single_cliente.cliente.id }}&approval=approved">
+              <span>Aprovados</span>
+              <strong>{{ single_cliente.posts.approved }}</strong>
+            </a>
+            <a class="dash-metric is-rejected" href="{% url 'wordpress:post_list' %}?cliente_id={{ single_cliente.cliente.id }}&approval=rejected">
+              <span>Rejeitados</span>
+              <strong>{{ single_cliente.posts.rejected }}</strong>
+            </a>
+            <a class="dash-metric is-redo" href="{% url 'wordpress:post_list' %}?cliente_id={{ single_cliente.cliente.id }}&approval=redo">
+              <span>Refazer</span>
+              <strong>{{ single_cliente.posts.redo }}</strong>
+            </a>
+            <a class="dash-metric is-pending" href="{% url 'wordpress:post_list' %}?cliente_id={{ single_cliente.cliente.id }}&approval=pending">
+              <span>Pendentes</span>
+              <strong>{{ single_cliente.posts.pending }}</strong>
+            </a>
+          </div>
+          <div class="dash-spark" data-spark data-color="#1c7ed6" data-start="{{ start_day|date:'Y-m-d' }}" data-values="{{ single_cliente.posts.spark|join:',' }}"></div>
+          <div class="dash-bar">
+            <span class="dash-bar-seg is-draft" style="width: {{ single_cliente.posts.draft_pct }}%"></span>
+            <span class="dash-bar-seg is-publish" style="width: {{ single_cliente.posts.published_pct }}%"></span>
+            <span class="dash-bar-seg is-other" style="width: {{ single_cliente.posts.other_pct }}%"></span>
+          </div>
+          <div class="dash-dates">
+            <div>Última criação: <strong>{{ single_cliente.posts.last_created|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+            <div>Última atualização: <strong>{{ single_cliente.posts.last_updated|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+            <div>Última publicação: <strong>{{ single_cliente.posts.last_published|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+            <div class="dash-trend-line">
+              <span>Atualizações ({{ period_days }}d): <strong>{{ single_cliente.posts.recent }}</strong></span>
+              <span class="dash-trend {{ single_cliente.posts.trend.dir }}">
+                {% if single_cliente.posts.trend.dir == "up" %}▲{% elif single_cliente.posts.trend.dir == "down" %}▼{% else %}●{% endif %}
+                {{ single_cliente.posts.trend.pct }}%
+                ({% if single_cliente.posts.trend.delta > 0 %}+{{ single_cliente.posts.trend.delta }}{% else %}{{ single_cliente.posts.trend.delta }}{% endif %})
+              </span>
+              <span class="dash-trend-meta">vs {{ period_days }}d anteriores ({{ single_cliente.posts.recent_prev }})</span>
+            </div>
+            <div class="dash-trend-line">
+              <span>Mês atual (até agora): <strong>{{ single_cliente.posts.month_current }}</strong></span>
+              <span class="dash-trend {{ single_cliente.posts.month_trend.dir }}">
+                {% if single_cliente.posts.month_trend.dir == "up" %}▲{% elif single_cliente.posts.month_trend.dir == "down" %}▼{% else %}●{% endif %}
+                {{ single_cliente.posts.month_trend.pct }}%
+                ({% if single_cliente.posts.month_trend.delta > 0 %}+{{ single_cliente.posts.month_trend.delta }}{% else %}{{ single_cliente.posts.month_trend.delta }}{% endif %})
+              </span>
+              <span class="dash-trend-meta">vs mês anterior completo ({{ single_cliente.posts.month_prev }})</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-single-panel">
+          <div class="dash-panel-title">Posts — Status & Aprovações</div>
+          <div class="dash-metrics">
+            <a class="dash-metric is-draft" href="{% url 'carrossel:lista' %}?cliente_id={{ single_cliente.cliente.id }}&status=draft">
+              <span>Rascunhos</span>
+              <strong>{{ single_cliente.carrossels.draft }}</strong>
+            </a>
+            <a class="dash-metric is-publish" href="{% url 'carrossel:lista' %}?cliente_id={{ single_cliente.cliente.id }}&status=published">
+              <span>Publicados</span>
+              <strong>{{ single_cliente.carrossels.published }}</strong>
+            </a>
+            <a class="dash-metric is-total" href="{% url 'carrossel:lista' %}?cliente_id={{ single_cliente.cliente.id }}">
+              <span>Total</span>
+              <strong>{{ single_cliente.carrossels.total }}</strong>
+            </a>
+          </div>
+          <div class="dash-metrics dash-metrics-compact">
+            <a class="dash-metric is-approved" href="{% url 'carrossel:lista' %}?cliente_id={{ single_cliente.cliente.id }}&approval=approved">
+              <span>Aprovados</span>
+              <strong>{{ single_cliente.carrossels.approved }}</strong>
+            </a>
+            <a class="dash-metric is-rejected" href="{% url 'carrossel:lista' %}?cliente_id={{ single_cliente.cliente.id }}&approval=rejected">
+              <span>Rejeitados</span>
+              <strong>{{ single_cliente.carrossels.rejected }}</strong>
+            </a>
+            <a class="dash-metric is-redo" href="{% url 'carrossel:lista' %}?cliente_id={{ single_cliente.cliente.id }}&approval=redo">
+              <span>Refazer</span>
+              <strong>{{ single_cliente.carrossels.redo }}</strong>
+            </a>
+            <a class="dash-metric is-pending" href="{% url 'carrossel:lista' %}?cliente_id={{ single_cliente.cliente.id }}&approval=pending">
+              <span>Pendentes</span>
+              <strong>{{ single_cliente.carrossels.pending }}</strong>
+            </a>
+          </div>
+          <div class="dash-spark" data-spark data-color="#22c1b8" data-start="{{ start_day|date:'Y-m-d' }}" data-values="{{ single_cliente.carrossels.spark|join:',' }}"></div>
+          <div class="dash-bar">
+            <span class="dash-bar-seg is-draft" style="width: {{ single_cliente.carrossels.draft_pct }}%"></span>
+            <span class="dash-bar-seg is-publish" style="width: {{ single_cliente.carrossels.published_pct }}%"></span>
+          </div>
+          <div class="dash-dates">
+            <div>Última criação: <strong>{{ single_cliente.carrossels.last_created|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+            <div>Última publicação: <strong>{{ single_cliente.carrossels.last_published|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+            <div class="dash-trend-line">
+              <span>Criados ({{ period_days }}d): <strong>{{ single_cliente.carrossels.recent }}</strong></span>
+              <span class="dash-trend {{ single_cliente.carrossels.trend.dir }}">
+                {% if single_cliente.carrossels.trend.dir == "up" %}▲{% elif single_cliente.carrossels.trend.dir == "down" %}▼{% else %}●{% endif %}
+                {{ single_cliente.carrossels.trend.pct }}%
+                ({% if single_cliente.carrossels.trend.delta > 0 %}+{{ single_cliente.carrossels.trend.delta }}{% else %}{{ single_cliente.carrossels.trend.delta }}{% endif %})
+              </span>
+              <span class="dash-trend-meta">vs {{ period_days }}d anteriores ({{ single_cliente.carrossels.recent_prev }})</span>
+            </div>
+            <div class="dash-trend-line">
+              <span>Mês atual (até agora): <strong>{{ single_cliente.carrossels.month_current }}</strong></span>
+              <span class="dash-trend {{ single_cliente.carrossels.month_trend.dir }}">
+                {% if single_cliente.carrossels.month_trend.dir == "up" %}▲{% elif single_cliente.carrossels.month_trend.dir == "down" %}▼{% else %}●{% endif %}
+                {{ single_cliente.carrossels.month_trend.pct }}%
+                ({% if single_cliente.carrossels.month_trend.delta > 0 %}+{{ single_cliente.carrossels.month_trend.delta }}{% else %}{{ single_cliente.carrossels.month_trend.delta }}{% endif %})
+              </span>
+              <span class="dash-trend-meta">vs mês anterior completo ({{ single_cliente.carrossels.month_prev }})</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if summary %}
+    <div class="dash-kpis">
+      <div class="dash-kpis-row dash-kpis-row-main">
+        <div class="dash-kpi dash-kpi-main">
+          <div class="dash-kpi-title">Artigos (seleção)</div>
+          <div class="dash-kpi-value">{{ summary.posts_total }}</div>
+          <div class="dash-kpi-facts">
+            <div class="dash-kpi-fact-label">Status</div>
+            <div class="dash-kpi-chip-row">
+              <span class="dash-kpi-chip">Rascunhos <strong>{{ summary.posts_draft }}</strong></span>
+              <span class="dash-kpi-chip">Publicados <strong>{{ summary.posts_published }}</strong></span>
+            </div>
+            <div class="dash-kpi-fact-label">Aprovação</div>
+            <div class="dash-kpi-chip-row">
+              <span class="dash-kpi-chip">Aprovados <strong>{{ summary.posts_approved }}</strong></span>
+              <span class="dash-kpi-chip">Rejeitados <strong>{{ summary.posts_rejected }}</strong></span>
+              <span class="dash-kpi-chip">Refazer <strong>{{ summary.posts_redo }}</strong></span>
+              <span class="dash-kpi-chip">Pendentes <strong>{{ summary.posts_pending }}</strong></span>
+            </div>
+          </div>
+          <div class="dash-kpi-meta">
+            Última atualização: {{ summary.posts_last_updated|date:"d/m/Y H:i"|default:"—" }}
+          </div>
+          <div class="dash-kpi-trend">
+            <span class="dash-trend {{ summary.posts_trend.dir }}">
+              {% if summary.posts_trend.dir == "up" %}▲{% elif summary.posts_trend.dir == "down" %}▼{% else %}●{% endif %}
+              {{ summary.posts_trend.pct }}%
+              ({% if summary.posts_trend.delta > 0 %}+{{ summary.posts_trend.delta }}{% else %}{{ summary.posts_trend.delta }}{% endif %})
+            </span>
+            <span class="dash-trend-meta">vs {{ period_days }}d anteriores ({{ summary.posts_recent_prev }})</span>
+          </div>
+          <div class="dash-kpi-trend">
+            <span class="dash-trend {{ summary.posts_month_trend.dir }}">
+              {% if summary.posts_month_trend.dir == "up" %}▲{% elif summary.posts_month_trend.dir == "down" %}▼{% else %}●{% endif %}
+              {{ summary.posts_month_trend.pct }}%
+              ({% if summary.posts_month_trend.delta > 0 %}+{{ summary.posts_month_trend.delta }}{% else %}{{ summary.posts_month_trend.delta }}{% endif %})
+            </span>
+            <span class="dash-trend-meta">mês atual até agora ({{ summary.posts_month }}) vs mês anterior completo ({{ summary.posts_month_prev }})</span>
+          </div>
+          <div class="dash-kpi-actions">
+            <a class="dash-kpi-link" href="{% url 'wordpress:post_list' %}{% if selected_cliente_id %}?cliente_id={{ selected_cliente_id }}{% endif %}">
+              Ver artigos da seleção
+            </a>
+          </div>
+        </div>
+
+        <div class="dash-kpi dash-kpi-main">
+          <div class="dash-kpi-title">Posts (seleção)</div>
+          <div class="dash-kpi-value">{{ summary.car_total }}</div>
+          <div class="dash-kpi-facts">
+            <div class="dash-kpi-fact-label">Status</div>
+            <div class="dash-kpi-chip-row">
+              <span class="dash-kpi-chip">Rascunhos <strong>{{ summary.car_draft }}</strong></span>
+              <span class="dash-kpi-chip">Publicados <strong>{{ summary.car_published }}</strong></span>
+            </div>
+            <div class="dash-kpi-fact-label">Aprovação</div>
+            <div class="dash-kpi-chip-row">
+              <span class="dash-kpi-chip">Aprovados <strong>{{ summary.car_approved }}</strong></span>
+              <span class="dash-kpi-chip">Rejeitados <strong>{{ summary.car_rejected }}</strong></span>
+              <span class="dash-kpi-chip">Refazer <strong>{{ summary.car_redo }}</strong></span>
+              <span class="dash-kpi-chip">Pendentes <strong>{{ summary.car_pending }}</strong></span>
+            </div>
+          </div>
+          <div class="dash-kpi-meta">
+            Última publicação: {{ summary.car_last_published|date:"d/m/Y H:i"|default:"—" }}
+          </div>
+          <div class="dash-kpi-trend">
+            <span class="dash-trend {{ summary.car_trend.dir }}">
+              {% if summary.car_trend.dir == "up" %}▲{% elif summary.car_trend.dir == "down" %}▼{% else %}●{% endif %}
+              {{ summary.car_trend.pct }}%
+              ({% if summary.car_trend.delta > 0 %}+{{ summary.car_trend.delta }}{% else %}{{ summary.car_trend.delta }}{% endif %})
+            </span>
+            <span class="dash-trend-meta">vs {{ period_days }}d anteriores ({{ summary.car_recent_prev }})</span>
+          </div>
+          <div class="dash-kpi-trend">
+            <span class="dash-trend {{ summary.car_month_trend.dir }}">
+              {% if summary.car_month_trend.dir == "up" %}▲{% elif summary.car_month_trend.dir == "down" %}▼{% else %}●{% endif %}
+              {{ summary.car_month_trend.pct }}%
+              ({% if summary.car_month_trend.delta > 0 %}+{{ summary.car_month_trend.delta }}{% else %}{{ summary.car_month_trend.delta }}{% endif %})
+            </span>
+            <span class="dash-trend-meta">mês atual até agora ({{ summary.car_month }}) vs mês anterior completo ({{ summary.car_month_prev }})</span>
+          </div>
+          <div class="dash-kpi-actions">
+            <a class="dash-kpi-link" href="{% url 'carrossel:lista' %}{% if selected_cliente_id %}?cliente_id={{ selected_cliente_id }}{% endif %}">
+              Ver posts da seleção
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-kpis-row dash-kpis-row-secondary">
+        <div class="dash-kpi dash-kpi-accent dash-kpi-compact">
+          <div class="dash-kpi-title">Último artigo publicado</div>
+          <div class="dash-kpi-value small">{{ summary.posts_last_published|date:"d/m/Y H:i"|default:"—" }}</div>
+          <div class="dash-kpi-sub">Use para acompanhar cadência.</div>
+        </div>
+        <div class="dash-kpi dash-kpi-accent dash-kpi-compact">
+          <div class="dash-kpi-title">Último post criado</div>
+          <div class="dash-kpi-value small">{{ summary.car_last_created|date:"d/m/Y H:i"|default:"—" }}</div>
+          <div class="dash-kpi-sub">Ritmo de produção atualizado.</div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if publer_analytics_error and request.user.is_staff %}
+    <div class="dash-analytics-error">
+      Erro ao carregar analytics do Publer: {{ publer_analytics_error }}
+    </div>
+  {% endif %}
+
+  {% if publer_analytics %}
+    <section class="dash-analytics">
+      <div class="dash-analytics-header">
+        <div>
+          <div class="dash-analytics-title">Redes sociais (Publer)</div>
+          <div class="dash-analytics-sub">
+            Métricas agregadas das contas vinculadas aos clientes selecionados
+            {% if publer_analytics.accounts_count %}({{ publer_analytics.accounts_count }} contas){% endif %}.
+          </div>
+        </div>
+        <div class="dash-analytics-actions">
+          {% if publer_analytics.updated_at %}
+            <div class="dash-analytics-updated">
+              Atualizado em <strong>{{ publer_analytics.updated_at|date:"d/m/Y H:i" }}</strong>
+            </div>
+          {% endif %}
+          {% if publer_sync_url %}
+            <a class="dash-btn dash-btn-ghost" href="{{ publer_sync_url }}">
+              <i class="bi bi-arrow-repeat me-1"></i>
+              Sincronizar agora
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if not publer_analytics.available %}
+        <div class="dash-analytics-empty">
+          {{ publer_analytics.message|default:"Nenhum dado de analytics disponível." }}
+        </div>
+      {% else %}
+        {% for group in publer_analytics.groups %}
+          <div class="dash-analytics-group">
+            <div class="dash-analytics-group-title">{{ group.label }}</div>
+            <div class="dash-analytics-grid">
+              {% for chart in group.charts %}
+                <article class="dash-chart-card">
+                  <div class="dash-chart-title">
+                    <span>{{ chart.title }}</span>
+                    {% if chart.tooltip %}
+                      <button
+                        type="button"
+                        class="dash-chart-tip"
+                        data-chart-tip
+                        data-bs-toggle="tooltip"
+                        data-bs-placement="top"
+                        data-bs-title="{{ chart.tooltip }}"
+                        aria-label="Informações sobre {{ chart.title }}"
+                      >i</button>
+                    {% endif %}
+                  </div>
+                  <div class="dash-chart-value">{{ chart.display_value }}</div>
+                  <div class="dash-chart-meta">
+                    <span class="dash-trend {{ chart.trend.dir }}">
+                      {% if chart.trend.dir == "up" %}▲{% elif chart.trend.dir == "down" %}▼{% else %}●{% endif %}
+                      {{ chart.trend.pct }}%
+                      ({% if chart.trend.delta > 0 %}+{{ chart.trend.delta|floatformat:0 }}{% else %}{{ chart.trend.delta|floatformat:0 }}{% endif %})
+                    </span>
+                    <span class="dash-trend-meta">vs período anterior ({{ chart.display_prev }})</span>
+                  </div>
+                  {% if chart.breakdown_mode == "stacked" and chart.breakdown %}
+                    <div class="dash-chart-bars">
+                      {% for bar in chart.breakdown %}
+                        <div class="dash-chart-bar-row">
+                          <div class="dash-chart-bar-meta">
+                            <span>{{ bar.label }}</span>
+                            <strong>{{ bar.display_value }}</strong>
+                          </div>
+                          <div class="dash-chart-bar-track-wrap">
+                            <div class="dash-chart-bar-track is-stacked" style="width: max(2px, {{ bar.pct_css }}%);">
+                              {% for segment in bar.segments %}
+                                <span
+                                  class="dash-chart-bar-fill is-{{ segment.key }}"
+                                  style="width: {{ segment.pct_css }}%"
+                                  title="{{ segment.label }} {{ segment.display_value }}"
+                                ></span>
+                              {% endfor %}
+                            </div>
+                          </div>
+                          {% if bar.details %}
+                            <div class="dash-chart-bar-details">{{ bar.details }}</div>
+                          {% endif %}
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% elif chart.breakdown_mode == "bar" and chart.breakdown %}
+                    <div class="dash-chart-bars">
+                      {% for bar in chart.breakdown %}
+                        <div class="dash-chart-bar-row">
+                          <div class="dash-chart-bar-meta">
+                            <span>{{ bar.label }}</span>
+                            <strong>{{ bar.display_value }}</strong>
+                          </div>
+                          <div class="dash-chart-bar-track">
+                            <span class="dash-chart-bar-fill" style="width: {{ bar.pct_css }}%"></span>
+                          </div>
+                          {% if bar.details %}
+                            <div class="dash-chart-bar-details">{{ bar.details }}</div>
+                          {% endif %}
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% elif chart.spark_values %}
+                    <div class="dash-spark dash-spark-mini" data-spark data-start="{{ chart.spark_start }}" data-values="{{ chart.spark_values|join:',' }}"></div>
+                  {% endif %}
+                </article>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+
+        {% if publer_analytics.top_posts or publer_analytics.top_hashtags %}
+          <div class="dash-analytics-panels">
+            <div class="dash-analytics-panel">
+              <div class="dash-panel-title">Publicações em destaque</div>
+              <div class="dash-analytics-list">
+                {% for post in publer_analytics.top_posts %}
+                  <div class="dash-analytics-item">
+                    <div class="dash-analytics-item-title">{{ post.title|striptags|truncatechars:120 }}</div>
+                    <div class="dash-analytics-item-meta">
+                      {% if post.scheduled_at %}{{ post.scheduled_at }}{% else %}—{% endif %}
+                      {% if post.post_type %} • {{ post.post_type }}{% endif %}
+                    </div>
+                    <div class="dash-analytics-metrics">
+                      {% for label, value in post.metrics %}
+                        <span>{{ label }} <strong>{{ value }}</strong></span>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% empty %}
+                  <div class="dash-analytics-empty">Sem publicações no período.</div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="dash-analytics-panel">
+              <div class="dash-panel-title">Hashtags em destaque</div>
+              <div class="dash-analytics-list">
+                {% for tag in publer_analytics.top_hashtags %}
+                  <div class="dash-analytics-item">
+                    <div class="dash-analytics-item-title">#{{ tag.hashtag }}</div>
+                    <div class="dash-analytics-metrics">
+                      {% for label, value in tag.metrics %}
+                        <span>{{ label }} <strong>{{ value }}</strong></span>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% empty %}
+                  <div class="dash-analytics-empty">Sem hashtags no período.</div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if not clientes_data %}
+    <div class="dash-empty">
+      Nenhum cliente disponível para exibir dados neste momento.
+    </div>
+  {% elif not single_cliente %}
+    {% for item in clientes_data %}
+      <section class="dash-client">
+        <div class="dash-client-header">
+          <div>
+            <div class="dash-client-title">{{ item.cliente.nome }}</div>
+            <div class="dash-client-sub">ID {{ item.cliente.id }}</div>
+          </div>
+          <div class="dash-client-actions">
+            <a class="dash-btn dash-btn-ghost" href="{% url 'wordpress:post_list' %}?cliente_id={{ item.cliente.id }}">Ver artigos</a>
+            <a class="dash-btn dash-btn-ghost" href="{% url 'carrossel:lista' %}?cliente_id={{ item.cliente.id }}">Ver posts</a>
+          </div>
+        </div>
+
+        <div class="dash-panels">
+          <div class="dash-panel">
+            <div class="dash-panel-title">Artigos</div>
+            <div class="dash-metrics">
+              <a class="dash-metric is-draft" href="{% url 'wordpress:post_list' %}?cliente_id={{ item.cliente.id }}&status=draft">
+                <span>Rascunhos</span>
+                <strong>{{ item.posts.draft }}</strong>
+              </a>
+              <a class="dash-metric is-publish" href="{% url 'wordpress:post_list' %}?cliente_id={{ item.cliente.id }}&status=publish">
+                <span>Publicados</span>
+                <strong>{{ item.posts.published }}</strong>
+              </a>
+              <a class="dash-metric is-total" href="{% url 'wordpress:post_list' %}?cliente_id={{ item.cliente.id }}">
+                <span>Total</span>
+                <strong>{{ item.posts.total }}</strong>
+              </a>
+            </div>
+            <div class="dash-metrics dash-metrics-compact">
+              <a class="dash-metric is-approved" href="{% url 'wordpress:post_list' %}?cliente_id={{ item.cliente.id }}&approval=approved">
+                <span>Aprovados</span>
+                <strong>{{ item.posts.approved }}</strong>
+              </a>
+              <a class="dash-metric is-rejected" href="{% url 'wordpress:post_list' %}?cliente_id={{ item.cliente.id }}&approval=rejected">
+                <span>Rejeitados</span>
+                <strong>{{ item.posts.rejected }}</strong>
+              </a>
+              <a class="dash-metric is-redo" href="{% url 'wordpress:post_list' %}?cliente_id={{ item.cliente.id }}&approval=redo">
+                <span>Refazer</span>
+                <strong>{{ item.posts.redo }}</strong>
+              </a>
+              <a class="dash-metric is-pending" href="{% url 'wordpress:post_list' %}?cliente_id={{ item.cliente.id }}&approval=pending">
+                <span>Pendentes</span>
+                <strong>{{ item.posts.pending }}</strong>
+              </a>
+            </div>
+            <div class="dash-spark" data-spark data-color="#1c7ed6" data-start="{{ start_day|date:'Y-m-d' }}" data-values="{{ item.posts.spark|join:',' }}"></div>
+            <div class="dash-bar">
+              <span class="dash-bar-seg is-draft" style="width: {{ item.posts.draft_pct }}%"></span>
+              <span class="dash-bar-seg is-publish" style="width: {{ item.posts.published_pct }}%"></span>
+              <span class="dash-bar-seg is-other" style="width: {{ item.posts.other_pct }}%"></span>
+            </div>
+            <div class="dash-dates">
+              <div>Última criação: <strong>{{ item.posts.last_created|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+              <div>Última atualização: <strong>{{ item.posts.last_updated|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+              <div>Última publicação: <strong>{{ item.posts.last_published|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+              <div class="dash-trend-line">
+                <span>Atualizações ({{ period_days }}d): <strong>{{ item.posts.recent }}</strong></span>
+                <span class="dash-trend {{ item.posts.trend.dir }}">
+                  {% if item.posts.trend.dir == "up" %}▲{% elif item.posts.trend.dir == "down" %}▼{% else %}●{% endif %}
+                  {{ item.posts.trend.pct }}%
+                  ({% if item.posts.trend.delta > 0 %}+{{ item.posts.trend.delta }}{% else %}{{ item.posts.trend.delta }}{% endif %})
+                </span>
+                <span class="dash-trend-meta">vs {{ period_days }}d anteriores ({{ item.posts.recent_prev }})</span>
+              </div>
+              <div class="dash-trend-line">
+                <span>Mês atual (até agora): <strong>{{ item.posts.month_current }}</strong></span>
+                <span class="dash-trend {{ item.posts.month_trend.dir }}">
+                  {% if item.posts.month_trend.dir == "up" %}▲{% elif item.posts.month_trend.dir == "down" %}▼{% else %}●{% endif %}
+                  {{ item.posts.month_trend.pct }}%
+                  ({% if item.posts.month_trend.delta > 0 %}+{{ item.posts.month_trend.delta }}{% else %}{{ item.posts.month_trend.delta }}{% endif %})
+                </span>
+                <span class="dash-trend-meta">vs mês anterior completo ({{ item.posts.month_prev }})</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-panel">
+            <div class="dash-panel-title">Posts</div>
+            <div class="dash-metrics">
+              <a class="dash-metric is-draft" href="{% url 'carrossel:lista' %}?cliente_id={{ item.cliente.id }}&status=draft">
+                <span>Rascunhos</span>
+                <strong>{{ item.carrossels.draft }}</strong>
+              </a>
+              <a class="dash-metric is-publish" href="{% url 'carrossel:lista' %}?cliente_id={{ item.cliente.id }}&status=published">
+                <span>Publicados</span>
+                <strong>{{ item.carrossels.published }}</strong>
+              </a>
+              <a class="dash-metric is-total" href="{% url 'carrossel:lista' %}?cliente_id={{ item.cliente.id }}">
+                <span>Total</span>
+                <strong>{{ item.carrossels.total }}</strong>
+              </a>
+            </div>
+            <div class="dash-metrics dash-metrics-compact">
+              <a class="dash-metric is-approved" href="{% url 'carrossel:lista' %}?cliente_id={{ item.cliente.id }}&approval=approved">
+                <span>Aprovados</span>
+                <strong>{{ item.carrossels.approved }}</strong>
+              </a>
+              <a class="dash-metric is-rejected" href="{% url 'carrossel:lista' %}?cliente_id={{ item.cliente.id }}&approval=rejected">
+                <span>Rejeitados</span>
+                <strong>{{ item.carrossels.rejected }}</strong>
+              </a>
+              <a class="dash-metric is-redo" href="{% url 'carrossel:lista' %}?cliente_id={{ item.cliente.id }}&approval=redo">
+                <span>Refazer</span>
+                <strong>{{ item.carrossels.redo }}</strong>
+              </a>
+              <a class="dash-metric is-pending" href="{% url 'carrossel:lista' %}?cliente_id={{ item.cliente.id }}&approval=pending">
+                <span>Pendentes</span>
+                <strong>{{ item.carrossels.pending }}</strong>
+              </a>
+            </div>
+            <div class="dash-spark" data-spark data-color="#22c1b8" data-start="{{ start_day|date:'Y-m-d' }}" data-values="{{ item.carrossels.spark|join:',' }}"></div>
+            <div class="dash-bar">
+              <span class="dash-bar-seg is-draft" style="width: {{ item.carrossels.draft_pct }}%"></span>
+              <span class="dash-bar-seg is-publish" style="width: {{ item.carrossels.published_pct }}%"></span>
+            </div>
+            <div class="dash-dates">
+              <div>Última criação: <strong>{{ item.carrossels.last_created|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+              <div>Última publicação: <strong>{{ item.carrossels.last_published|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+              <div class="dash-trend-line">
+                <span>Criados ({{ period_days }}d): <strong>{{ item.carrossels.recent }}</strong></span>
+                <span class="dash-trend {{ item.carrossels.trend.dir }}">
+                  {% if item.carrossels.trend.dir == "up" %}▲{% elif item.carrossels.trend.dir == "down" %}▼{% else %}●{% endif %}
+                  {{ item.carrossels.trend.pct }}%
+                  ({% if item.carrossels.trend.delta > 0 %}+{{ item.carrossels.trend.delta }}{% else %}{{ item.carrossels.trend.delta }}{% endif %})
+                </span>
+                <span class="dash-trend-meta">vs {{ period_days }}d anteriores ({{ item.carrossels.recent_prev }})</span>
+              </div>
+              <div class="dash-trend-line">
+                <span>Mês atual (até agora): <strong>{{ item.carrossels.month_current }}</strong></span>
+                <span class="dash-trend {{ item.carrossels.month_trend.dir }}">
+                  {% if item.carrossels.month_trend.dir == "up" %}▲{% elif item.carrossels.month_trend.dir == "down" %}▼{% else %}●{% endif %}
+                  {{ item.carrossels.month_trend.pct }}%
+                  ({% if item.carrossels.month_trend.delta > 0 %}+{{ item.carrossels.month_trend.delta }}{% else %}{{ item.carrossels.month_trend.delta }}{% endif %})
+                </span>
+                <span class="dash-trend-meta">vs mês anterior completo ({{ item.carrossels.month_prev }})</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    const periodSelect = document.getElementById("period");
+    const storageKey = "feedeliza_dash_period";
+    const params = new URLSearchParams(window.location.search);
+    const paramPeriod = params.get("period");
+
+    if (periodSelect) {
+      if (paramPeriod) {
+        localStorage.setItem(storageKey, paramPeriod);
+      } else {
+        const stored = localStorage.getItem(storageKey);
+        if (stored && stored !== periodSelect.value && ["7", "30", "90"].includes(stored)) {
+          periodSelect.value = stored;
+          if (periodSelect.form) {
+            periodSelect.form.submit();
+            return;
+          }
+        }
+      }
+
+      periodSelect.addEventListener("change", function() {
+        localStorage.setItem(storageKey, periodSelect.value);
+      });
+    }
+
+    if (window.bootstrap && window.bootstrap.Tooltip) {
+      document.querySelectorAll("[data-chart-tip]").forEach((el) => {
+        new window.bootstrap.Tooltip(el, {
+          container: "body",
+          trigger: "hover focus",
+        });
+      });
+    }
+
+    const valueFormatter = new Intl.NumberFormat("pt-BR", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    });
+
+    const weekdays = [
+      { short: "Seg", long: "Segunda-feira" },
+      { short: "Ter", long: "Terça-feira" },
+      { short: "Qua", long: "Quarta-feira" },
+      { short: "Qui", long: "Quinta-feira" },
+      { short: "Sex", long: "Sexta-feira" },
+      { short: "Sáb", long: "Sábado" },
+      { short: "Dom", long: "Domingo" },
+    ];
+
+    function parseStartDate(raw) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw || "");
+      if (!match) return null;
+      const year = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10) - 1;
+      const day = parseInt(match[3], 10);
+      const date = new Date(year, month, day);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    function aggregateWeekdays(values, startRaw) {
+      const buckets = weekdays.map((day) => ({ ...day, value: 0, count: 0 }));
+      const startDate = parseStartDate(startRaw);
+      values.forEach((value, idx) => {
+        let bucketIndex = idx % 7;
+        if (startDate) {
+          const pointDate = new Date(startDate.getTime());
+          pointDate.setDate(startDate.getDate() + idx);
+          bucketIndex = (pointDate.getDay() + 6) % 7; // segunda = 0, domingo = 6
+        }
+        buckets[bucketIndex].value += value;
+        buckets[bucketIndex].count += 1;
+      });
+      return buckets;
+    }
+
+    function renderSpark(el) {
+      const raw = (el.dataset.values || "")
+        .split(",")
+        .map((v) => parseFloat(v))
+        .filter((v) => !Number.isNaN(v));
+      const values = raw.length ? raw : [0];
+      const buckets = aggregateWeekdays(values, el.dataset.start || "");
+      const max = Math.max(...buckets.map((bucket) => bucket.value), 0);
+      const wrapper = document.createElement("div");
+      wrapper.className = "dash-spark-week";
+
+      el.innerHTML = "";
+      buckets.forEach((bucket) => {
+        const col = document.createElement("div");
+        col.className = "dash-spark-col";
+
+        const track = document.createElement("div");
+        track.className = "dash-spark-col-track";
+        track.dataset.label = bucket.long;
+        track.dataset.value = valueFormatter.format(bucket.value);
+        track.dataset.count = String(bucket.count);
+        track.setAttribute("tabindex", "0");
+        track.setAttribute("aria-label", `${bucket.long}: ${valueFormatter.format(bucket.value)}`);
+        track.addEventListener("mouseenter", showTooltip);
+        track.addEventListener("mousemove", moveTooltip);
+        track.addEventListener("mouseleave", hideTooltip);
+        track.addEventListener("focus", showTooltip);
+        track.addEventListener("blur", hideTooltip);
+
+        const bar = document.createElement("span");
+        bar.className = "dash-spark-col-fill";
+        const ratio = max > 0 ? bucket.value / max : 0;
+        const heightPct = ratio > 0 ? Math.max(8, Math.round(ratio * 100)) : 0;
+        bar.style.height = `${heightPct}%`;
+        track.appendChild(bar);
+
+        const day = document.createElement("span");
+        day.className = "dash-spark-col-label";
+        day.textContent = bucket.short;
+
+        col.appendChild(track);
+        col.appendChild(day);
+        wrapper.appendChild(col);
+      });
+      el.appendChild(wrapper);
+    }
+
+    const tooltip = document.createElement("div");
+    tooltip.className = "dash-tooltip";
+    tooltip.style.display = "none";
+    document.body.appendChild(tooltip);
+
+    function showTooltip(event) {
+      const label = event.target.dataset.label || "";
+      const value = event.target.dataset.value || "0";
+      const count = parseInt(event.target.dataset.count || "0", 10);
+      if (!label) return;
+      const countInfo = count > 0
+        ? `<div class="dash-tooltip-meta">${count} dia${count === 1 ? "" : "s"} no período</div>`
+        : "";
+      tooltip.innerHTML = `<div class="dash-tooltip-date">${label}</div><div class="dash-tooltip-value">${value}</div>${countInfo}`;
+      tooltip.style.display = "block";
+      const hasPointer = typeof event.clientX === "number" && typeof event.clientY === "number";
+      if (hasPointer) {
+        moveTooltip(event);
+      } else {
+        const rect = event.target.getBoundingClientRect();
+        moveTooltip({
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top,
+        });
+      }
+    }
+
+    function moveTooltip(event) {
+      const offset = 14;
+      const maxX = window.innerWidth - tooltip.offsetWidth - 12;
+      const maxY = window.innerHeight - tooltip.offsetHeight - 12;
+      const x = Math.min(maxX, event.clientX + offset);
+      const y = Math.min(maxY, event.clientY + offset);
+      tooltip.style.left = `${Math.max(12, x)}px`;
+      tooltip.style.top = `${Math.max(12, y)}px`;
+    }
+
+    function hideTooltip() {
+      tooltip.style.display = "none";
+    }
+
+    document.querySelectorAll("[data-spark]").forEach((el) => {
+      const color = el.dataset.color || "#1c7ed6";
+      el.style.color = color;
+      renderSpark(el);
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}{% if is_edit %}Editar Asset{% else %}Novo Asset{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+
+  {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 mb-1">{% if is_edit %}Editar asset{% else %}Novo asset{% endif %}</h1>
+      <div class="text-muted small">
+        Vincule um arquivo de imagem a um <strong>slot</strong>. Na dinâmica nova, o asset deve pertencer a um <strong>cliente</strong>.
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'carrossel:placid_asset_lista' %}" class="btn btn-outline-secondary">
+        Voltar à lista
+      </a>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="row g-3">
+
+          {% if request.user.is_staff %}
+          <div class="col-12 col-md-4">
+            <label class="form-label small text-muted mb-1">Cliente</label>
+            <select name="cliente_id" class="form-select" required>
+              <option value="">Selecionar</option>
+              {% for c in clientes %}
+                <option value="{{ c.id }}"
+                  {% if obj and obj.cliente_id == c.id %}selected{% endif %}
+                  {% if not obj and pre_cliente and pre_cliente|stringformat:"s" == c.id|stringformat:"s" %}selected{% endif %}
+                >
+                  {% if c.nome %}{{ c.nome }}{% else %}{{ c }}{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            {% if not clientes %}
+              <div class="form-text">
+                Para renderizar este dropdown, a view deve enviar <code>clientes</code> (lista de Cliente).
+              </div>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          <div class="col-12 {% if request.user.is_staff %}col-md-4{% else %}col-md-6{% endif %}">
+            <label class="form-label small text-muted mb-1">Slot</label>
+            <select name="slot_id" class="form-select" required>
+              <option value="">Selecionar</option>
+              {% for s in slots %}
+                {% if is_edit %}
+                  <option value="{{ s.id }}" {% if obj and obj.slot_id == s.id %}selected{% endif %}>
+                    {{ s.code }}{% if s.label %} — {{ s.label }}{% endif %}
+                  </option>
+                {% else %}
+                  <option value="{{ s.id }}" {% if pre_slot and pre_slot|stringformat:"s" == s.id|stringformat:"s" %}selected{% endif %}>
+                    {{ s.code }}{% if s.label %} — {{ s.label }}{% endif %}
+                  </option>
+                {% endif %}
+              {% endfor %}
+            </select>
+            <div class="form-text">
+              O asset ficará disponível no dropdown do slot no preview.
+            </div>
+          </div>
+
+          <div class="col-12 {% if request.user.is_staff %}col-md-4{% else %}col-md-6{% endif %}">
+            <label class="form-label small text-muted mb-1">Nome</label>
+            <input type="text" name="name" class="form-control" required
+                   value="{% if obj %}{{ obj.name }}{% endif %}">
+            <div class="form-text">
+              Ex.: “Rodapé azul”, “Username branco”, “Logo vertical”.
+            </div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small text-muted mb-1">Imagem</label>
+
+            {% if is_edit and obj and obj.image %}
+              <div class="mb-2">
+                <img src="{{ obj.image.url }}" alt="{{ obj.name }}" class="img-fluid rounded border" style="max-height: 220px;">
+              </div>
+              <div class="text-muted small mb-2">
+                Se você enviar um novo arquivo, ele substituirá o atual.
+              </div>
+            {% endif %}
+
+            <input type="file" name="image" class="form-control" accept="image/*">
+          </div>
+
+          <div class="col-12">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="ativo" id="ativo"
+                     {% if is_edit %}
+                       {% if obj and obj.ativo %}checked{% endif %}
+                     {% else %}
+                       checked
+                     {% endif %}
+              >
+              <label class="form-check-label" for="ativo">Ativo</label>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <a href="{% url 'carrossel:placid_asset_lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+          <button type="submit" class="btn btn-primary">
+            {% if is_edit %}Salvar{% else %}Criar{% endif %}
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,315 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Artigos (WordPress){% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block header_title %}
+  <span class="pill">blog</span>
+  <strong>Artigos</strong>
+{% endblock %}
+
+{% block page_hero %}
+  {% include "layout/partials/page_hero.html" with hero_eyebrow="WordPress" hero_title="Artigos do WordPress" hero_description="Listagem agregada por usuario e por cliente vinculado." hero_aside_template="wordpress/partials/post_list_hero_aside.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="container pb-4 pb-lg-5 m3-wrap ui-scope">
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-3">
+        <label class="form-label small text-muted mb-1">Buscar</label>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="Título, conteúdo, resumo...">
+      </div>
+
+      <div class="col-12 col-md-3">
+        <label class="form-label small text-muted mb-1">Cliente (opcional)</label>
+        <select class="form-select" name="cliente_id">
+          <option value="">Todos os clientes</option>
+          {% for c in clientes %}
+            <option value="{{ c.id }}" {% if selected_cliente_id == c.id %}selected{% endif %}>
+              {{ c.nome }} (ID {{ c.id }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-12 col-md-2">
+        <label class="form-label small text-muted mb-1">Status</label>
+        <select class="form-select" name="status">
+          <option value="">Todos os status</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-12 col-md-2">
+        <label class="form-label small text-muted mb-1">Aprovação</label>
+        <select class="form-select" name="approval">
+          <option value="">Todos</option>
+          {% for value, label in approval_choices %}
+            <option value="{{ value }}" {% if selected_approval == value %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button>
+        <a class="btn btn-outline-secondary w-100" href="{% url 'wordpress:post_list' %}">Limpar</a>
+      </div>
+    </form>
+
+    {% if selected_cliente_id %}
+      <div class="d-flex gap-2 mt-3">
+        <form method="post" action="{% url 'wordpress:sync_categories' selected_cliente_id %}">
+          {% csrf_token %}
+          <button class="btn btn-outline-secondary" type="submit">Sincronizar categorias</button>
+        </form>
+
+        <a class="btn btn-outline-secondary" href="{% url 'wordpress:sync_now' selected_cliente_id %}">
+          Sincronizar do WordPress
+        </a>
+      </div>
+      <div class="text-muted small mt-2">
+        Ações acima valem para o cliente selecionado.
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+      <div class="text-muted small">Selecione artigos para ações em massa.</div>
+      <form id="bulk-post-delete-form" method="post" action="{% url 'wordpress:post_bulk_delete' %}">
+        {% csrf_token %}
+        <input type="hidden" name="return_qs" value="{{ querystring }}">
+        <button type="submit" class="btn btn-sm btn-outline-danger">
+          Excluir selecionados
+        </button>
+      </form>
+    </div>
+    {% if request.user.is_staff or editable_cliente_ids %}
+      <form id="bulk-post-approval-form" class="row g-2 align-items-end mt-2" method="post" action="{% url 'wordpress:post_bulk_approval' %}">
+        {% csrf_token %}
+        <input type="hidden" name="return_qs" value="{{ querystring }}">
+        <div class="col-12 col-md-3">
+          <label class="form-label small text-muted mb-1">Aprovação</label>
+          <select class="form-select form-select-sm" name="approval_status">
+            <option value="">Selecione</option>
+            {% for value, label in approval_choices %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label small text-muted mb-1">Comentário (obrigatório para refazer)</label>
+          <input class="form-control form-control-sm" name="comment" placeholder="Motivo ou ajustes solicitados (opcional para rejeitar)">
+        </div>
+        <div class="col-12 col-md-3 d-grid">
+          <button type="submit" class="btn btn-sm btn-outline-primary">
+            Aplicar aprovação
+          </button>
+        </div>
+      </form>
+    {% else %}
+      <div class="text-muted small mt-2">Você não possui permissão para aprovar artigos.</div>
+    {% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th style="width: 36px;" class="text-center">
+            <input
+              id="select-all-posts"
+              class="form-check-input"
+              type="checkbox"
+              aria-label="Selecionar todos"
+            >
+          </th>
+          <th style="width: 220px;">Cliente</th>
+          <th>Título</th>
+          <th style="width: 140px;">Status</th>
+          <th style="width: 160px;">Aprovação</th>
+          <th style="width: 220px;">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for post in posts %}
+        <tr>
+          <td class="text-center">
+            <input
+              class="form-check-input bulk-post-checkbox"
+              type="checkbox"
+              value="{{ post.id }}"
+              aria-label="Selecionar artigo {{ post.id }}"
+            >
+          </td>
+          <td class="text-muted small">
+            {{ post.cliente.nome }}<br>
+            <span class="text-muted">ID {{ post.cliente.id }}</span>
+          </td>
+
+          <td>
+            <div class="fw-semibold">
+              <a href="{% url 'wordpress:post_edit' post.id %}">{{ post.title|default:"(sem título)" }}</a>
+            </div>
+            {% if post.wp_link %}
+              <div class="small">
+                <a href="{{ post.wp_link }}" target="_blank">Abrir no WP</a>
+              </div>
+            {% endif %}
+            {% if post.last_error %}
+              <div class="small text-danger">Último erro: {{ post.last_error }}</div>
+            {% endif %}
+          </td>
+
+          <td>
+            <span class="badge text-bg-light border">{{ post.status }}</span>
+          </td>
+
+          <td>
+            {% if post.approval_status == "approved" %}
+              <span class="badge text-bg-success">Aprovado</span>
+            {% elif post.approval_status == "rejected" %}
+              <span class="badge text-bg-danger">Rejeitado</span>
+            {% elif post.approval_status == "redo" %}
+              <span class="badge text-bg-warning">Refazer</span>
+            {% else %}
+              <span class="badge text-bg-secondary">Pendente</span>
+            {% endif %}
+          </td>
+
+          <td>
+            <div class="d-flex gap-2 flex-wrap">
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'wordpress:post_edit' post.id %}">Editar</a>
+
+              {% if post.cliente_id in editable_cliente_ids %}
+                <form method="post" action="{% url 'wordpress:post_publish' post.id %}">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-success" type="submit">Publicar</button>
+                </form>
+
+                <a class="btn btn-sm btn-outline-danger" href="{% url 'wordpress:post_confirm_delete' post.id %}">Excluir</a>
+              {% endif %}
+
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'wordpress:post_generate_carousel' post.id %}">
+                Gerar post
+              </a>
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="6" class="text-muted">Nenhum artigo encontrado para os filtros atuais.</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj and page_obj.paginator.num_pages > 1 %}
+    <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="text-muted small">
+        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} • Total: {{ page_obj.paginator.count }}
+      </div>
+      <nav aria-label="Paginação">
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+            {% if page_obj.has_previous %}
+              <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Anterior</a>
+            {% else %}
+              <span class="page-link">Anterior</span>
+            {% endif %}
+          </li>
+          <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+            {% if page_obj.has_next %}
+              <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Próxima</a>
+            {% else %}
+              <span class="page-link">Próxima</span>
+            {% endif %}
+          </li>
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    const selectAll = document.getElementById("select-all-posts");
+    const checkboxes = Array.from(document.querySelectorAll(".bulk-post-checkbox"));
+    const deleteForm = document.getElementById("bulk-post-delete-form");
+    const approvalForm = document.getElementById("bulk-post-approval-form");
+
+    if (selectAll) {
+      selectAll.addEventListener("change", function() {
+        checkboxes.forEach((cb) => {
+          cb.checked = selectAll.checked;
+        });
+      });
+    }
+
+    function attachIds(form) {
+      form.querySelectorAll("input[name='ids']").forEach((n) => n.remove());
+      const selected = checkboxes.filter((cb) => cb.checked);
+      selected.forEach((cb) => {
+        const hidden = document.createElement("input");
+        hidden.type = "hidden";
+        hidden.name = "ids";
+        hidden.value = cb.value;
+        form.appendChild(hidden);
+      });
+      return selected.length;
+    }
+
+    if (deleteForm) {
+      deleteForm.addEventListener("submit", function(event) {
+        const total = attachIds(deleteForm);
+        if (!total) {
+          event.preventDefault();
+          alert("Selecione ao menos um artigo para excluir.");
+          return;
+        }
+        if (!confirm(`Excluir ${total} artigo(s)?`)) {
+          event.preventDefault();
+        }
+      });
+    }
+
+    if (approvalForm) {
+      approvalForm.addEventListener("submit", function(event) {
+        const total = attachIds(approvalForm);
+        if (!total) {
+          event.preventDefault();
+          alert("Selecione ao menos um artigo para aprovar/rejeitar/refazer.");
+          return;
+        }
+        const status = approvalForm.querySelector("select[name='approval_status']");
+        const comment = approvalForm.querySelector("input[name='comment']");
+        if (!status || !status.value) {
+          event.preventDefault();
+          alert("Selecione um status de aprovação.");
+          return;
+        }
+        if (status.value === "redo" && comment && !comment.value.trim()) {
+          event.preventDefault();
+          alert("Comentário é obrigatório para refazer.");
+          return;
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

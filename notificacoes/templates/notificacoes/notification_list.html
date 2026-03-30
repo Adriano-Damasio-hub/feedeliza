@@ -1,0 +1,97 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Notificações{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 m3-wrap ui-scope">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+    <div>
+      <h1 class="h4 mb-1">Notificações</h1>
+      <div class="text-muted small">Histórico completo das notificações.</div>
+    </div>
+    <form method="post" action="{% url 'notificacoes:mark_all_read' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button type="submit" class="btn btn-outline-secondary btn-sm">Marcar todas como lidas</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th style="width: 160px;">Quando</th>
+            <th style="width: 160px;">Quem</th>
+            <th>Notificação</th>
+            <th style="width: 140px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in page_obj %}
+            <tr>
+              <td class="text-muted small">{{ item.created_at|date:"d/m/Y H:i" }}</td>
+              <td class="small">
+                {% if item.actor %}
+                  {{ item.actor.get_username }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <div class="fw-semibold">
+                  <a href="{% url 'notificacoes:open' item.id %}">{{ item.title }}</a>
+                </div>
+                {% if item.message %}
+                  <div class="small text-muted">{{ item.message }}</div>
+                {% endif %}
+              </td>
+              <td>
+                {% if item.read_at %}
+                  <span class="badge text-bg-light border">Lida</span>
+                {% else %}
+                  <span class="badge text-bg-warning">Não lida</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" class="text-muted">Nenhuma notificação encontrada.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+      <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="text-muted small">
+          Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} • Total: {{ page_obj.paginator.count }}
+        </div>
+        <nav aria-label="Paginação">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+              {% if page_obj.has_previous %}
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Anterior</a>
+              {% else %}
+                <span class="page-link">Anterior</span>
+              {% endif %}
+            </li>
+            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+              {% if page_obj.has_next %}
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">Próxima</a>
+              {% else %}
+                <span class="page-link">Próxima</span>
+              {% endif %}
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

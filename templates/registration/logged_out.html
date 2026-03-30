@@ -1,0 +1,88 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Até logo{% endblock %}
+
+{% block header_title %}
+  <span class="pill">sessão</span>
+{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --m3-surface: rgba(255,255,255,.92);
+    --m3-outline: rgba(15, 23, 42, .14);
+    --m3-text: rgba(15,23,42,.92);
+    --m3-muted: rgba(15,23,42,.62);
+    --m3-shadow-soft: 0 10px 26px rgba(15, 23, 42, .10);
+    --m3-primary: #4f46e5;
+  }
+
+  .logout-wrap{ max-width: 880px; }
+
+  .logout-card{
+    background: var(--m3-surface);
+    border: 1px solid var(--m3-outline);
+    box-shadow: var(--m3-shadow-soft);
+    border-radius: 0 !important;
+    overflow: hidden;
+  }
+
+  .logout-icon{
+    width: 62px;
+    height: 62px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border: 1px solid var(--m3-outline);
+    background: rgba(255,255,255,.65);
+    border-radius: 0 !important;
+  }
+
+  .btn{ border-radius: 0 !important; }
+  .btn-primary{
+    background: var(--m3-primary) !important;
+    border-color: var(--m3-primary) !important;
+  }
+</style>
+
+<div class="container py-4 py-lg-5 logout-wrap">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-10">
+
+      <div class="logout-card p-4 p-lg-5">
+        <div class="d-flex flex-column flex-md-row align-items-md-center gap-4">
+          <div class="logout-icon">
+            <i class="bi bi-box-arrow-right" style="font-size: 22px; color: rgba(15,23,42,.85);"></i>
+          </div>
+
+          <div class="flex-grow-1">
+            <h1 class="h4 mb-1" style="color: var(--m3-text);">Você saiu com sucesso</h1>
+            <div class="text-muted" style="color: var(--m3-muted) !important;">
+              Sua sessão foi encerrada. Você pode entrar novamente quando quiser.
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 flex-wrap justify-content-md-end">
+            <a href="{% url 'login' %}" class="btn btn-primary">
+              <i class="bi bi-box-arrow-in-right me-1"></i>
+              Entrar novamente
+            </a>
+            <a href="/" class="btn btn-outline-secondary">
+              <i class="bi bi-house-door me-1"></i>
+              Ir para início
+            </a>
+          </div>
+        </div>
+
+        <hr style="border-top:1px solid var(--m3-outline); opacity:1;" class="my-4">
+
+        <div class="small text-muted" style="color: var(--m3-muted) !important;">
+          Se você saiu por segurança (dispositivo compartilhado), recomendamos fechar o navegador após encerrar a sessão.
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

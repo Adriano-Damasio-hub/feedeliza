@@ -1,0 +1,203 @@
+{% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}
+    {% if is_edit %}Editar Slot{% else %}Novo Slot{% endif %}
+{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'carrossel/ui-kit.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5 m3-wrap ui-scope">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="m3-title">
+                {% if is_edit %}Editar Slot{% else %}Criar Slot{% endif %}
+            </h1>
+            <div class="m3-sub">
+                Slots definem como dados (texto ou imagem) entram no template do Placid.
+            </div>
+        </div>
+
+        <a href="{% url 'carrossel:placid_slot_lista' %}" class="btn btn-outline-secondary btn-m3">
+            Voltar
+        </a>
+    </div>
+
+    <form method="post" class="m3-card">
+        {% csrf_token %}
+
+        <div class="m3-card-bd">
+
+            <!-- CODE -->
+            <div class="mb-3">
+                <label class="form-label small text-muted mb-1">Code (layer no Placid)</label>
+                <input
+                    type="text"
+                    name="code"
+                    class="form-control"
+                    required
+                    value="{{ obj.code|default:'' }}"
+                >
+                <div class="form-text">
+                    Deve coincidir com o nome da layer no template do Placid.
+                </div>
+            </div>
+
+            <!-- LABEL -->
+            <div class="mb-3">
+                <label class="form-label small text-muted mb-1">Label (exibição)</label>
+                <input
+                    type="text"
+                    name="label"
+                    class="form-control"
+                    required
+                    value="{{ obj.label|default:'' }}"
+                >
+            </div>
+
+            <!-- TIPO DO SLOT -->
+            <div class="mb-4">
+                <label class="form-label small text-muted mb-2">Tipo do slot</label>
+
+                {% with current_kind=obj.is_image|yesno:"image,text" %}
+                <div class="d-flex gap-4">
+
+                    <div class="form-check">
+                        <input
+                            class="form-check-input"
+                            type="radio"
+                            name="_slot_kind"
+                            id="slot-kind-text"
+                            value="text"
+                            {% if not obj or not obj.is_image %}checked{% endif %}
+                        >
+                        <label class="form-check-label" for="slot-kind-text">
+                            Texto
+                        </label>
+                    </div>
+
+                    <div class="form-check">
+                        <input
+                            class="form-check-input"
+                            type="radio"
+                            name="_slot_kind"
+                            id="slot-kind-image"
+                            value="image"
+                            {% if obj and obj.is_image %}checked{% endif %}
+                        >
+                        <label class="form-check-label" for="slot-kind-image">
+                            Imagem
+                        </label>
+                    </div>
+
+                </div>
+                {% endwith %}
+            </div>
+
+            <!-- CONFIGURAÇÃO TEXTO -->
+            <div id="config-text" class="border p-3 mb-4">
+                <div class="fw-semibold mb-3">Configuração de texto</div>
+
+                <div class="mb-3">
+                    <label class="form-label small text-muted mb-1">Tipo de texto</label>
+                    <select name="text_kind" class="form-select">
+                        <option value="">Selecione</option>
+                        <option value="title" {% if obj.text_kind == "title" %}selected{% endif %}>
+                            Título (linha única)
+                        </option>
+                        <option value="paragraph" {% if obj.text_kind == "paragraph" %}selected{% endif %}>
+                            Parágrafo (texto longo)
+                        </option>
+                    </select>
+                </div>
+
+                <div class="mb-0">
+                    <label class="form-label small text-muted mb-1">Tamanho máximo (opcional)</label>
+                    <input
+                        type="number"
+                        name="text_max_length"
+                        class="form-control"
+                        value="{{ obj.text_max_length|default:'' }}"
+                    >
+                </div>
+            </div>
+
+            <!-- CONFIGURAÇÃO IMAGEM -->
+            <div id="config-image" class="border p-3 mb-4">
+                <div class="fw-semibold mb-3">Configuração de imagem</div>
+
+                <div class="mb-3">
+                    <label class="form-label small text-muted mb-1">Tipo de imagem</label>
+                    <select name="image_kind" class="form-select">
+                        <option value="">Selecione</option>
+                        <option value="static" {% if obj.image_kind == "static" %}selected{% endif %}>
+                            Estática (assets)
+                        </option>
+                        <option value="custom" {% if obj.image_kind == "custom" %}selected{% endif %}>
+                            Customizada (upload no preview)
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-text">
+                    <strong>Estática:</strong> vinculada aos assets do slot.<br>
+                    <strong>Customizada:</strong> upload diferente a cada post.
+                </div>
+            </div>
+
+            <!-- ATIVO -->
+            <div class="form-check mb-4">
+                <input
+                    class="form-check-input"
+                    type="checkbox"
+                    name="ativo"
+                    id="ativo"
+                    {% if obj.ativo|default:True %}checked{% endif %}
+                >
+                <label class="form-check-label" for="ativo">
+                    Slot ativo
+                </label>
+            </div>
+
+        </div>
+
+        <div class="m3-card-bd border-top bg-white d-flex justify-content-end gap-2">
+            <a href="{% url 'carrossel:placid_slot_lista' %}" class="btn btn-outline-secondary btn-m3">
+                Cancelar
+            </a>
+            <button type="submit" class="btn btn-m3 btn-m3-primary text-white">
+                {% if is_edit %}Salvar alterações{% else %}Criar slot{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleSlotConfigs() {
+    const isImage =
+        document.getElementById('slot-kind-image')?.checked === true;
+
+    document.getElementById('config-text').style.display =
+        isImage ? 'none' : 'block';
+
+    document.getElementById('config-image').style.display =
+        isImage ? 'block' : 'none';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    toggleSlotConfigs();
+
+    document
+        .querySelectorAll('input[name="_slot_kind"]')
+        .forEach(el => {
+            el.addEventListener('change', toggleSlotConfigs);
+        });
+});
+</script>
+{% endblock %}
